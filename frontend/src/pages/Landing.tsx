@@ -4,6 +4,9 @@ import "./landing.css";
 import { JadeMark, Lockup } from "../components/brand";
 
 const APP = "/app/";
+/** Early access opens the console, which asks for a tester PIN while Jade is in testing. */
+const ACCESS = APP;
+const NOTICE = "Jade is an AI system for post-quantum readiness assessment and guidance. It can miss issues or report false findings. Its output is not a security certification, audit or compliance attestation, and all findings should be reviewed by qualified security professionals before action is taken.";
 const ART = "/art/landing/";
 
 /** Fade sections in as they scroll into view. Everything is visible at once under reduced motion or without IO. */
@@ -30,23 +33,30 @@ const LOCKS: [JSX.Element, string, string][] = [
 ];
 
 const DATES: [string, string, string, string][] = [
-  ["date-2027.jpg", "1 January 2027", "US national security systems", "New purchases expected to support the new quantum-safe algorithms (NSA CNSA 2.0)."],
-  ["date-2030.jpg", "After 2030", "Deprecated", "RSA and elliptic curve public-key algorithms deprecated under NIST guidance (NIST IR 8547)."],
-  ["date-2035.jpg", "After 2035", "Disallowed", "The same algorithms disallowed under NIST guidance. 2035 is the overall US federal migration goal."],
+  ["date-2027.jpg", "1 January 2027", "US national security systems", "New acquisitions are expected to support quantum-safe algorithms under NSA CNSA 2.0."],
+  ["date-2030.jpg", "After 2030", "Deprecated", "NIST deprecates RSA and elliptic curve public key algorithms at every key size (NIST IR 8547, October 2026). They may still be used only after a risk review."],
+  ["date-2035.jpg", "After 2035", "Disallowed", "The same algorithms are disallowed under NIST standards. Some US federal systems face earlier deadlines."],
 ];
 
-const STEPS: [string, string][] = [
-  ["Point it at your system", "A website address, a Git repository (public, or private with a read-only token), a zip of your code or a software bill of materials (SBOM)."],
-  ["Jade finds every use of cryptography", "Keys, certificates, protocols, algorithms and the libraries behind them, in code, configuration and live connections."],
-  ["Get a grade and a migration plan", "A readiness grade from A to F, the risks ranked by impact, and a phased plan with suggested fixes."],
+const STEPS: [string, JSX.Element][] = [
+  ["Scan", <>Point Jade at a Git repository, a .zip of your code, a software bill of materials, or a website address. A website scan checks its TLS and certificate set-up only.</>],
+  ["Find", <>Jade identifies the keys, certificates, protocols and libraries it can detect in code, configuration and live connections.</>],
+  ["Grade", <>A readiness grade from A to F with a score out of 100. <a href="#method">How we grade</a></>],
+  ["Plan", <>A phased migration plan with suggested changes for your engineers to review, most urgent first.</>],
+];
+
+const MATHS: [string, string, string][] = [
+  ["Shor's algorithm", "Public key", "Shor's algorithm threatens RSA and elliptic curve keys."],
+  ["Grover's algorithm", "Symmetric keys and hashes", "Grover's algorithm weakens symmetric keys and hashes, which is why AES-256 and SHA-384 are the safer choices."],
+  ["Mosca's inequality", "Urgency", "Urgency is estimated by comparing how long your data must stay secret and how long migration will take against expected quantum timelines, an approach known as Mosca's inequality."],
 ];
 
 const FAQ: [string, string][] = [
-  ["What does Jade actually check?", "Jade looks for every place cryptography is used: in source code, configuration files, certificates and the libraries a project depends on. For a website it connects the way a browser does, checks which protocols, key exchanges and certificates it offers, and lists the certificates logged for the domain in public Certificate Transparency logs. Each finding is marked as quantum-vulnerable or not, ranked by risk, and given a suggested fix."],
-  ["Do I have to share my source code?", "No. You can audit a public website or a public Git repository without sharing anything private. A private repository needs only a read-only access token, which is used once and never stored. If you upload a zip, it is read in a temporary space for that one request and deleted straight after. Teams that cannot share code at all can run Jade's command-line tool inside their own network: it writes a cryptographic bill of materials, and only that file is sent to Jade, and only if they choose."],
-  ["Does a good grade mean my systems are approved?", "No. Jade gives readiness assessment and guidance only. A grade shows how prepared a system looks against published guidance, so your team can plan the work. It is not an approval, an audit opinion or a formal status of any kind."],
-  ["When will quantum computers break today's encryption?", "Nobody can name the year. Published guidance plans for the transition to be well under way by 2030 and finished by 2035, because data stolen today can be stored and read later. That is why the work starts now rather than on the day a large quantum computer appears."],
-  ["How long does an audit take?", "A website takes about twenty to thirty seconds and a software bill of materials a few seconds. A small repository or zip takes one to three minutes, and a very large repository several minutes, depending on its size and whether the model review is switched on. You see the grade as soon as the scan finishes."],
+  ["What does Jade check?", "Jade looks for public key algorithms, key sizes, certificates, protocols and cryptographic libraries in code, configuration files, infrastructure as code and live endpoints, and flags those at risk from quantum computing or already weak today."],
+  ["Do I have to share my source code?", "No. A website scan needs only an address. For a code review you choose what to share, and Jade is being built to process code once and then delete it."],
+  ["Does a good grade mean my systems are approved?", "No. The grade is a readiness indicator to help you plan. It is not a certification, audit or compliance attestation."],
+  ["When will quantum computers break today's encryption?", "Nobody knows for certain. Today's quantum computers are far too small. Published research in 2025 estimated that RSA-2048 could be broken with fewer than one million error-prone qubits in under a week, and standards bodies have set 2030 and 2035 as planning dates. Data that must stay secret for years should be protected now."],
+  ["How long does an audit take?", "A website check takes a few minutes. A code review depends on the size of the repository."],
 ];
 
 const pad = (i: number) => String(i + 1).padStart(2, "0");
@@ -62,7 +72,7 @@ export default function Landing() {
           <nav className="ld-nav" aria-label="Sections">
             <a href="#how">How it works</a><a href="#reports">Reports</a><a href="#faq">Questions</a>
           </nav>
-          <a href={APP} className="ld-btn primary">Start a free audit</a>
+          <a href={ACCESS} className="ld-btn primary">Request early access</a>
         </div>
       </header>
 
@@ -74,12 +84,12 @@ export default function Landing() {
               <div className="ld-hero-card">
                 <span className="ld-eyebrow">Post-quantum readiness</span>
                 <h1 className="ld-display">Find the encryption a quantum computer could break, <span className="soft">and fix it first.</span></h1>
-                <p className="ld-lead">Jade checks your website or code for the locks that future quantum computers will be able to open, gives you a clear readiness grade and shows you what to change first.</p>
+                <p className="ld-lead">Jade is designed to review your code, configurations, certificates and live endpoints for the cryptography a future quantum computer could open. It will grade your readiness from A to F and set out what to change first.</p>
                 <div className="ld-cta">
-                  <a href={APP} className="ld-btn primary lg">Start a free audit</a>
+                  <a href={ACCESS} className="ld-btn primary lg">Request early access</a>
                   <a href="#how" className="ld-btn outline lg">See how it works</a>
                 </div>
-                <p className="ld-fine">Free readiness grade. Access is by PIN while Jade is in testing.</p>
+                <p className="ld-fine"><b>Jade is in testing.</b> Grades and findings support planning and should be reviewed by qualified security professionals.</p>
               </div>
             </div>
           </div>
@@ -88,12 +98,12 @@ export default function Landing() {
         {/* 2. The problem */}
         <section className="ld-sec">
           <div className="ld-in">
-            <div className="ld-head ld-rv">
+            <div className="ld-head wide ld-rv">
               <div>
                 <span className="ld-eyebrow">The problem</span>
-                <h2 className="ld-display">The locks that protect the <span className="soft">internet will not hold for ever.</span></h2>
+                <h2 className="ld-display">The locks that protect <span className="soft">the internet were not built for a quantum world.</span></h2>
               </div>
-              <p>Almost everything private online is protected by two families of mathematical locks, called RSA and elliptic curve cryptography. Today they are very hard to break. A large enough quantum computer will be able to open them.</p>
+              <p>Almost everything private online is protected by two families of mathematical locks: RSA and elliptic curve cryptography. Today they are very hard to break. A large enough quantum computer is expected to open them.</p>
             </div>
 
             <div className="ld-pair ld-rv" aria-label="Sample scan">
@@ -136,7 +146,7 @@ export default function Landing() {
                 </div>
               </div>
             </div>
-            <p className="ld-caption">Demo values. Sample scan of a fictional system.</p>
+            <p className="ld-caption">Sample values. Sample scan of a fictional system.</p>
 
             <div className="ld-cols four">
               {LOCKS.map(([ic, t, d], i) => (
@@ -158,7 +168,7 @@ export default function Landing() {
                 <h2 className="ld-display">Harvest now, <span className="soft">decrypt later.</span></h2>
               </div>
               <div className="ld-head-copy">
-                <p>Attackers do not need a quantum computer today. They can copy encrypted data now, store it, and read it later once the locks can be opened. Records that must stay private for ten years or more are already exposed.</p>
+                <p>Attackers do not need a quantum computer today. They can copy encrypted data now, store it, and read it later once the locks can be opened. Records that must stay private for ten years or more may already be exposed.</p>
               </div>
             </div>
             <div className="ld-dates">
@@ -181,7 +191,7 @@ export default function Landing() {
             <div className="ld-head single ld-rv">
               <div>
                 <span className="ld-eyebrow">How Jade works</span>
-                <h2 className="ld-display">Three steps from <span className="soft">unknown to a plan.</span></h2>
+                <h2 className="ld-display">Scan. Find. <span className="soft">Grade. Plan.</span></h2>
               </div>
             </div>
             <ol className="ld-steps ld-rv" style={{ backgroundImage: `url(${ART}steps-band.jpg)` }}>
@@ -191,12 +201,38 @@ export default function Landing() {
             </ol>
             <div className="ld-model ld-rv">
               <JadeMark size={24} />
-              <p>The analysis is done by <b>Fahrenheit Research's homegrown security model</b>, working alongside a fast rule engine that keeps the measured facts, such as algorithm and key size, exactly as found.</p>
+              <p>The analysis is carried out by a purpose-built Fahrenheit Research model, working alongside <b>a fixed rule engine that records measured facts, such as algorithm and key size, exactly as found.</b></p>
+            </div>
+            <div className="ld-method ld-rv" id="method">
+              <h3>How we grade</h3>
+              <p>The score starts at 100 and falls with each open finding, weighted by severity: a critical finding counts most and an informational one not at all. Post-quantum algorithms already in use earn a small credit. The score sets the grade: A from 85, B from 70, C from 55, D from 40, E from 25 and F below 25. The grade covers only what Jade can detect, and it is a readiness indicator, not a certification.</p>
             </div>
           </div>
         </section>
 
-        {/* 5. Free vs full */}
+        {/* 5. The mathematics of the threat */}
+        <section className="ld-sec">
+          <div className="ld-in">
+            <div className="ld-head ld-rv">
+              <div>
+                <span className="ld-eyebrow">Built on the mathematics of the threat</span>
+                <h2 className="ld-display">Every finding explains <span className="soft">why it matters.</span></h2>
+              </div>
+              <p>Jade is trained to explain how a quantum computer would attack each finding.</p>
+            </div>
+            <div className="ld-cols three">
+              {MATHS.map(([t, k, d], i) => (
+                <div key={t} className="ld-col ld-rv">
+                  <div className="ld-col-top"><span className="n">{pad(i)}</span><span className="ld-k">{k}</span></div>
+                  <h3>{t}</h3><p>{d}</p>
+                </div>
+              ))}
+            </div>
+            <p className="ld-note ld-rv">The numbers Jade learns from are checked by deterministic tools, not taken on trust.</p>
+          </div>
+        </section>
+
+        {/* 6. Free vs full */}
         <section className="ld-sec" id="reports">
           <div className="ld-in">
             <div className="ld-head single ld-rv">
@@ -208,15 +244,15 @@ export default function Landing() {
             <div className="ld-plans">
               <div className="ld-plan ld-rv" style={{ backgroundImage: `url(${ART}plan-free.jpg)` }}>
                 <span className="ld-tag">Free audit</span>
-                <div className="ld-plan-name"><b>Free audit</b><span>Free · no card</span></div>
+                <div className="ld-plan-name"><b>Free audit</b><span>Free · early access</span></div>
                 <div className="ld-plan-body">
                   <h3>Know where you stand</h3>
                   <ul>
-                    <li><Check />Readiness grade from A to F</li>
+                    <li><Check /><span>Readiness grade from A to F<small>Weighted by the severity of open findings. <a href="#method">How we grade</a></small></span></li>
                     <li><Check />Readiness score out of 100</li>
                     <li><Check />Your top three risks, in plain language</li>
                   </ul>
-                  <a href={APP} className="ld-btn primary lg">Start a free audit</a>
+                  <a href={ACCESS} className="ld-btn primary lg">Request early access</a>
                 </div>
               </div>
               <div className="ld-plan ld-rv" style={{ backgroundImage: `url(${ART}plan-full.jpg)` }}>
@@ -225,10 +261,10 @@ export default function Landing() {
                 <div className="ld-plan-body">
                   <h3>Everything your teams need to act</h3>
                   <ul>
-                    <li><Check />Every finding, with location and explanation</li>
-                    <li><Check />Cryptographic bill of materials (CBOM)</li>
-                    <li><Check />Library upgrade path to quantum-safe versions</li>
-                    <li><Check />Phased migration plan with suggested fixes</li>
+                    <li><Check />Every finding with its location and explanation</li>
+                    <li><Check />Cryptographic Bill of Materials (CBOM) in CycloneDX 1.6</li>
+                    <li><Check />Library upgrade paths to quantum-safe versions</li>
+                    <li><Check />Phased migration plan with suggested changes</li>
                     <li><Check />Board and engineering reports as PDF</li>
                   </ul>
                   <span className="ld-btn outline lg soon" aria-disabled="true">Online payment coming soon</span>
@@ -238,7 +274,7 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* 6. FAQ */}
+        {/* 7. FAQ */}
         <section className="ld-sec" id="faq">
           <div className="ld-in ld-faq-grid">
             <h2 className="ld-display ld-rv">Questions</h2>
@@ -250,16 +286,16 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* 7. Final call to action */}
+        {/* 8. Final call to action */}
         <section className="ld-sec ld-last">
           <div className="ld-in">
             <div className="ld-final ld-rv">
               <Lockup size={28} />
               <span className="ld-eyebrow">New from FR <i>·</i> Post-quantum readiness audit</span>
               <h2 className="ld-display">See how ready you <span className="soft">are in a few minutes.</span></h2>
-              <p>Jade gives readiness assessment and guidance only.</p>
+              <p>Jade is in testing. Grades and findings support planning and should be reviewed by qualified security professionals.</p>
               <div className="ld-cta">
-                <a href={APP} className="ld-btn cream lg">Start a free audit</a>
+                <a href={ACCESS} className="ld-btn cream lg">Request early access</a>
                 <a href="#how" className="ld-btn ghost-light lg">See how it works</a>
               </div>
             </div>
@@ -272,7 +308,7 @@ export default function Landing() {
           <div className="ld-foot-top">
             <div className="ld-foot-brand">
               <h4>About</h4>
-              <p>Post-quantum readiness audits for websites and code. Find the cryptography a quantum computer could break, and fix it first.</p>
+              <p>Jade is designed to find the cryptography a quantum computer could break in websites and code, so your teams can fix it first.</p>
               <span className="ld-foot-by">A product of <b>Fahrenheit Research</b></span>
             </div>
             <nav className="ld-foot-col" aria-label="Jade">
@@ -280,15 +316,16 @@ export default function Landing() {
               <a href="#how">How it works</a>
               <a href="#reports">Reports</a>
               <a href="#faq">Questions</a>
-              <a href={APP}>Start a free audit</a>
+              <a href={ACCESS}>Request early access</a>
             </nav>
           </div>
           <div className="ld-foot-art" aria-hidden>
             <div className="ld-foot-mark"><JadeMark size={64} /><span>Jade</span></div>
           </div>
+          <p className="ld-notice"><b>Readiness notice.</b> {NOTICE}</p>
           <div className="ld-foot-bottom">
             <span>© {new Date().getFullYear()} Fahrenheit Research</span>
-            <span>Jade gives readiness assessment and guidance only.</span>
+            <span>Readiness guidance only. Not a certification.</span>
           </div>
         </div>
       </footer>

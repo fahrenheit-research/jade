@@ -61,7 +61,8 @@ h2.ld-display { font-size: clamp(34px, 4.1vw, 58px); }
 .ld-hero-card h1 { margin-top: 18px; max-width: 692px; }
 .ld-lead { margin-top: 30px; font-size: 16.5px; line-height: 1.55; color: var(--ld-body); max-width: 440px; }
 .ld-cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 30px; }
-.ld-fine { margin-top: 22px; font-size: 12.5px; color: var(--ld-muted); }
+.ld-fine { margin-top: 22px; max-width: 520px; font-size: 14px; line-height: 1.55; color: var(--ld-body); }
+.ld-fine b { font-weight: 500; color: var(--ld-ink); }
 
 /* ------------------------------------------------ sections */
 .ld-sec { padding: 120px 0 0; }
@@ -109,7 +110,7 @@ h2.ld-display { font-size: clamp(34px, 4.1vw, 58px); }
 .ld-stats dt { font-size: 12px; color: var(--ld-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ld-stats dd { margin: 4px 0 0; font-family: var(--mono); font-size: 18px; color: var(--ld-ink); }
 .ld-join { position: absolute; left: 50%; bottom: calc(24px + (100% - 48px) * .36); transform: translate(-50%, 50%); width: 64px; height: 64px; border-radius: 50%; background: #2A1A0E; color: #F3E9DC; display: grid; place-items: center; z-index: 2; box-shadow: 0 14px 28px -10px rgba(42, 26, 14, .55), 0 2px 6px rgba(42, 26, 14, .18); }
-.ld-caption { margin-top: 18px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ld-muted); }
+.ld-caption { margin-top: 18px; font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ld-muted); }
 
 /* ------------------------------------------------ numbered columns (locks) */
 .ld-cols { display: grid; gap: 24px; margin-top: 56px; }
@@ -132,15 +133,15 @@ h2.ld-display { font-size: clamp(34px, 4.1vw, 58px); }
 .ld-note a { color: var(--ld-olive); text-underline-offset: 3px; margin-left: 4px; }
 
 /* ------------------------------------------------ how it works */
-.ld-steps { list-style: none; margin: 0; padding: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; border-radius: var(--ld-r-lg); background-size: cover; background-position: center; }
+.ld-steps { list-style: none; margin: 0; padding: 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; border-radius: var(--ld-r-lg); background-size: cover; background-position: center; }
 .ld-steps li { background: #fff; border-radius: var(--ld-r-md); padding: 22px 24px 26px; box-sizing: border-box; display: grid; grid-template-rows: auto auto 1fr; }
 .ld-steps .n { justify-self: end; font-family: var(--mono); font-size: 11.5px; color: var(--ld-muted); }
 .ld-steps h3 { grid-row: 2; padding-top: 4px; font-size: 21px; }
 .ld-steps p { grid-row: 3; margin-top: 14px; min-height: 4.65em; font-size: 15px; line-height: 1.55; color: var(--ld-muted); }
 .ld-model { margin-top: 20px; display: flex; align-items: center; gap: 16px; background: var(--ld-mint); border-radius: var(--ld-r-md); padding: 18px 24px; }
 .ld-model svg { flex-shrink: 0; }
-.ld-model p { font-size: 15px; line-height: 1.55; color: var(--ld-ink); }
-.ld-model b { font-weight: 400; color: var(--ld-olive); }
+.ld-model p { font-size: 17px; line-height: 1.55; color: var(--ld-body); }
+.ld-model b { font-weight: 500; color: var(--ld-ink); }
 
 /* ------------------------------------------------ reports */
 .ld-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
@@ -279,3 +280,23 @@ h2.ld-display { font-size: clamp(34px, 4.1vw, 58px); }
   .ld-rv { opacity: 1; transition: none; }
   .ld-faq .pm::before, .ld-faq .pm::after { transition: none; }
 }
+
+/* design review: method note, maths section, readiness notice */
+.ld-steps p a, .ld-plan-body small a { color: var(--ld-olive); text-decoration: underline; text-underline-offset: 3px; }
+.ld-method { margin-top: 20px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; padding: 22px 24px; border: 1px solid var(--ld-line); border-radius: var(--ld-r-md); scroll-margin-top: 96px; }
+.ld-method h3 { font-size: 17px; font-weight: 500; }
+.ld-method p { font-size: 15px; line-height: 1.6; color: var(--ld-body); max-width: 760px; }
+.ld-cols.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ld-k { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ld-muted); }
+.ld-notice { margin: 0; padding: 20px 0; border-top: 1px solid var(--ld-line); font-size: 14px; line-height: 1.6; color: var(--ld-body); max-width: 980px; }
+.ld-notice b { font-weight: 500; color: var(--ld-ink); }
+@media (max-width: 1080px) { .ld-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .ld-method { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 18px; }
+  .ld-cols.three { grid-template-columns: minmax(0, 1fr); }
+}
+.ld-head.wide { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); }
+.ld-head.wide h2 { max-width: 780px; }
+.ld-plan-body li small { display: block; margin-top: 4px; font-size: 13px; color: var(--ld-muted); }
+@media (max-width: 1080px) { .ld-head.wide { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .ld-steps { grid-template-columns: minmax(0, 1fr); } }
