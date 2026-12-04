@@ -127,6 +127,7 @@ LIMITS = {
     "api": (int(os.environ.get("JADE_API_LIMIT_PER_MIN", "240")), 60),
     "site": (int(os.environ.get("JADE_SITE_LIMIT_PER_HOUR", "20")), 3600),
     "repo": (int(os.environ.get("JADE_REPO_LIMIT_PER_HOUR", "10")), 3600),
+    "access": (int(os.environ.get("JADE_ACCESS_LIMIT_PER_HOUR", "5")), 3600),
 }
 
 
@@ -144,8 +145,8 @@ def check_limit(request: Request, bucket: str):
         raise HTTPException(429, f"Too many requests. Try again in {retry} seconds.", headers={"Retry-After": str(retry)})
 
 
-OPEN_PATHS = {"/api/health", "/api/auth", "/api/auth/logout"}
-HOSTED_ALLOWED_PREFIXES = ("/api/hosted/", "/api/auth", "/api/health", "/api/session")
+OPEN_PATHS = {"/api/health", "/api/auth", "/api/auth/logout", "/api/early-access"}
+HOSTED_ALLOWED_PREFIXES = ("/api/hosted/", "/api/auth", "/api/health", "/api/session", "/api/early-access")
 
 
 async def gate_middleware(request: Request, call_next):
