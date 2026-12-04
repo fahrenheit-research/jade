@@ -8,6 +8,9 @@ export interface ScanState {
 }
 const IDLE: ScanState = { running: false, name: "", phase: "", files_found: 0, files_scanned: 0, candidates: 0, reviewed: 0, findings: 0, elapsed: 0, model: null, log: [], error: "", useModel: true };
 
+/** How many past scans this browser keeps (with their full results) for the start page list. */
+const RECENT_KEEP = 30;
+
 export interface Recent { id: string; name: string; created_at: number; grade?: string; score?: number; findings: number; model: string | null; locked?: boolean }
 
 interface Ctx {
@@ -102,9 +105,9 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
   const addRecent = useCallback(async (entry: Recent) => {
     const prev = ((await kv.get<Recent[]>("recent")) || []).filter((r) => r.id !== entry.id);
     const next = [entry, ...prev];
-    for (const old of next.slice(5)) { await kv.del(`bundle:${old.id}`); await kv.del(`rec:${old.id}`); }
-    await kv.set("recent", next.slice(0, 5));
-    setRecent(next.slice(0, 5));
+    for (const old of next.slice(RECENT_KEEP)) { await kv.del(`bundle:${old.id}`); await kv.del(`rec:${old.id}`); }
+    await kv.set("recent", next.slice(0, RECENT_KEEP));
+    setRecent(next.slice(0, RECENT_KEEP));
   }, []);
 
   const persist = useCallback(async (b: Bundle, grade?: string, score?: number) => {
@@ -113,9 +116,9 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
     const entry: Recent = { id: b.scan.id, name: b.project.name, created_at: b.created_at, grade, score, findings: b.findings.filter((f) => f.status !== "rejected").length, model: b.scan.model_used ? b.scan.model_name : null };
     const prev = ((await kv.get<Recent[]>("recent")) || []).filter((r) => r.id !== b.scan.id);
     const next = [entry, ...prev];
-    for (const old of next.slice(5)) { await kv.del(`bundle:${old.id}`); await kv.del(`rec:${old.id}`); }
-    await kv.set("recent", next.slice(0, 5));
-    setRecent(next.slice(0, 5));
+    for (const old of next.slice(RECENT_KEEP)) { await kv.del(`bundle:${old.id}`); await kv.del(`rec:${old.id}`); }
+    await kv.set("recent", next.slice(0, RECENT_KEEP));
+    setRecent(next.slice(0, RECENT_KEEP));
   }, []);
 
   useEffect(() => { // keep the grade on the recent list once it is known

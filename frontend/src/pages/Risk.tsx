@@ -18,8 +18,7 @@ export default function Risk() {
     <div className="page">
       <div className="page-head">
         <div className="lead">
-          <span className="eyebrow">Risk</span>
-          <h1>{bundle!.project.name}</h1>
+          <h2>Risk</h2>
           <p className="sub">Harvest-now-decrypt-later exposure, data lifetime, internet exposure and effort to change, per system.</p>
         </div>
         {deriving && <span className="chip amber"><span className="dot" />Updating</span>}

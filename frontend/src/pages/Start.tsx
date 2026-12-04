@@ -62,6 +62,15 @@ function overall(phase: string, s: { files_found: number; files_scanned: number;
   }
 }
 
+const PER_PAGE = 8;
+/** Recent scan names end in "(website)" or "(sample)"; anything else is code. */
+function scanType(name: string): { k: "site" | "code"; label: string; name: string } {
+  if (/\s\(website\)$/i.test(name)) return { k: "site", label: "Website", name: name.replace(/\s\(website\)$/i, "") };
+  if (/\s\(sample\)$/i.test(name)) return { k: "code", label: "Sample codebase", name: name.replace(/\s\(sample\)$/i, "") };
+  return { k: "code", label: "Codebase", name };
+}
+const when = (t: number) => new Date(t * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
 export default function Start() {
   const { info, scan, startScan, recent, openRecent, say } = useJade();
   const nav = useNavigate();
@@ -76,6 +85,9 @@ export default function Start() {
   const [fileKind, setFileKind] = useState<{ kind: "zip" | "sbom" | "cbom"; label: string } | null>(null);
   const [over, setOver] = useState(false);
   const [prep, setPrep] = useState("");
+  const [rf, setRf] = useState<"all" | "site" | "code">("all");
+  const [rq, setRq] = useState("");
+  const [rp, setRp] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const samples = (info?.samples || [{ id: "northwind", name: "Northwind Ledger (sample)", blurb: "", download: null, available: true }]).filter((x) => x.available);
@@ -157,7 +169,6 @@ export default function Start() {
         onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files?.[0] || null); }}>
         <span className="eyebrow">Post-quantum readiness audit</span>
         <h1>Check a website or a codebase for quantum risk.</h1>
-        <p className="lead">Jade finds every use of cryptography, grades readiness from A to F and writes a migration plan.</p>
 
         {!showProgress && (
           <form className="omni-wrap" onSubmit={(e) => { e.preventDefault(); go(); }}>
@@ -196,17 +207,19 @@ export default function Start() {
                 )}
               </div>
             )}
-            <div className="omni-foot">
-              <p className={`hint ${kind === "unknown" ? "warn" : ""}`} aria-live="polite">{prep || hint}</p>
+            <div className="quick">
+              <button type="button" className="pill" onClick={() => { const el = document.getElementById("samples"); el?.scrollIntoView({ behavior: "smooth", block: "center" }); (el?.querySelector("button") as HTMLButtonElement | null)?.focus({ preventScroll: true }); }}><Icon.cube /> Try a sample</button>
+              <button type="button" className="pill" onClick={() => input.current?.click()}><Icon.upload /> Upload .zip or SBOM</button>
+              <Link className="pill" to="/local"><Icon.zip /> Run locally</Link>
               <span className={`toggle ${model ? "on" : ""} ${!keyOk ? "off-disabled" : ""}`} role="switch" aria-checked={model} aria-disabled={!keyOk} tabIndex={keyOk ? 0 : -1}
                 title={keyOk ? `Each finding is reviewed by ${shortModel(info?.model.name)}` : "No model key is configured, so scans use the rule engine only"}
                 onClick={() => keyOk && setUseModel(!useModel)} onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (keyOk) setUseModel(!useModel); } }}>
                 <span className="sw" />Model review
               </span>
             </div>
+            <p className={`hint ${kind === "unknown" ? "warn" : ""}`} aria-live="polite">{prep || hint}</p>
           </form>
         )}
-        {!showProgress && <p className="alt-link small"><Link to="/local">Cannot share code? Run Jade locally <Icon.arrow /></Link></p>}
         {over && <div className="drop-veil" aria-hidden><Icon.upload /> Drop a .zip or an SBOM to scan it</div>}
       </section>
 
@@ -241,39 +254,87 @@ export default function Start() {
             : <div><button className="btn" onClick={() => window.location.reload()}>Start again</button></div>}
         </section>
       ) : (
-        <div className="start-grid">
-          <section className="panel">
-            <div className="ttl"><h3>Or try a sample</h3><span className="xs muted">Fictional demo systems</span></div>
-            <div className="samples">
-              {samples.map((x) => (
-                <button key={x.id} className="sample" onClick={() => goSample(x.id, x.name)}>
-                  <b>{x.name.replace(" (sample)", "")}</b>
-                  {x.blurb && <span>{x.blurb}</span>}
-                  <i aria-hidden><Icon.arrow /></i>
-                </button>
-              ))}
-            </div>
-            {samples.some((x) => x.download) && (
-              <p className="xs muted" style={{ marginTop: 16 }}>Demo archives for the zip flow: {samples.filter((x) => x.download).map((x, i, a) => (
-                <span key={x.id}><a href={x.download!} download>{x.name.replace(" (sample)", "")}</a>{i < a.length - 1 ? ", " : ""}</span>
-              ))}.</p>
-            )}
-          </section>
-          <section className="panel">
-            <div className="ttl"><h3>Recent scans</h3></div>
-            {recent.length === 0 ? <p className="small muted">Scans you run appear here. They are kept in this browser only.</p> : (
-              <div className="list">
-                {recent.map((r) => (
-                  <a key={r.id} className="it" href="#" onClick={async (e) => { e.preventDefault(); await openRecent(r.id); nav("/overview"); }}>
-                    {r.grade ? <Seal grade={r.grade} size={34} /> : <span className="rank">?</span>}
-                    <span style={{ minWidth: 0 }}><div className="t clip" title={r.name}>{r.name}</div><div className="s">{new Date(r.created_at * 1000).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })} · {r.findings} findings</div></span>
-                    <Icon.arrow />
-                  </a>
+        <div className="start-main">
+          <section className="recent-col" aria-labelledby="recent-h">
+            <div className="toolbar">
+              <h2 id="recent-h">Recent scans</h2>
+              <div className="seg" role="tablist" aria-label="Filter scans">
+                {([["all", "All"], ["site", "Websites"], ["code", "Code"]] as const).map(([k, l]) => (
+                  <button key={k} role="tab" aria-selected={rf === k} className={rf === k ? "on" : ""} onClick={() => { setRf(k); setRp(0); }}>{l}</button>
                 ))}
               </div>
-            )}
+              <label className="search"><Icon.search /><input aria-label="Search scans" placeholder="Search scans" value={rq} onChange={(e) => { setRq(e.target.value); setRp(0); }} /></label>
+            </div>
+            {(() => {
+              const rows = recent.filter((r) => (rf === "all" || scanType(r.name).k === rf) && (!rq.trim() || r.name.toLowerCase().includes(rq.trim().toLowerCase())));
+              const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+              const pg = Math.min(rp, pages - 1);
+              const shown = rows.slice(pg * PER_PAGE, pg * PER_PAGE + PER_PAGE);
+              const open = async (id: string) => { await openRecent(id); nav("/overview"); };
+              return (
+                <div className="box">
+                  {recent.length === 0 ? <p className="empty-row">Scans you run appear here. They are kept in this browser only.</p>
+                    : rows.length === 0 ? <p className="empty-row">No scans match.</p> : (
+                    <table className="t recent-tbl">
+                      <thead><tr><th className="g">Grade</th><th>Target</th><th className="hide-sm">Type</th><th className="r">Findings</th><th className="hide-sm">Scanned</th><th className="hide-sm" aria-label="Open" /></tr></thead>
+                      <tbody>
+                        {shown.map((r) => {
+                          const ty = scanType(r.name);
+                          return (
+                            <tr key={r.id} className="click" onClick={() => open(r.id)}>
+                              <td className="g">{r.grade ? <Seal grade={r.grade} size={28} /> : <span className="rank">?</span>}</td>
+                              <td><b className="clip" title={ty.name}>{ty.name}</b><span className="sm-only xs muted">{ty.label} · {when(r.created_at)}</span></td>
+                              <td className="hide-sm muted">{ty.label}</td>
+                              <td className="r num">{r.findings}</td>
+                              <td className="hide-sm num xs muted">{when(r.created_at)}</td>
+                              <td className="r hide-sm"><button className="btn sm" onClick={(e) => { e.stopPropagation(); open(r.id); }}>Open</button></td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                  {rows.length > 0 && (
+                    <div className="pager">
+                      <span>{pg * PER_PAGE + 1}–{Math.min(rows.length, (pg + 1) * PER_PAGE)} of {rows.length} {rows.length === 1 ? "scan" : "scans"}</span>
+                      {pages > 1 && (
+                        <span className="pg">
+                          <button aria-label="Previous page" disabled={pg === 0} onClick={() => setRp(pg - 1)}>‹</button>
+                          {Array.from({ length: pages }, (_, i) => <button key={i} className={i === pg ? "on" : ""} aria-current={i === pg ? "page" : undefined} onClick={() => setRp(i)}>{i + 1}</button>)}
+                          <button aria-label="Next page" disabled={pg >= pages - 1} onClick={() => setRp(pg + 1)}>›</button>
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+            <p className="trust xs muted">Results stay in this browser. Private keys are never read. Access tokens are used once and never stored. Private, local and cloud metadata addresses are refused.</p>
           </section>
-          <p className="trust xs muted">Results stay in this browser. Private keys are never read. Access tokens are used once and never stored. Private, local and cloud metadata addresses are refused.</p>
+          <aside className="start-side">
+            <section className="panel" id="samples">
+              <div className="ttl"><h3>Try a sample</h3><span className="xs muted">Fictional</span></div>
+              <div className="sample-list">
+                {samples.map((x) => (
+                  <button key={x.id} className="sample-row" onClick={() => goSample(x.id, x.name)}>
+                    <span className="mk" aria-hidden>{x.name[0]}</span>
+                    <span className="tx"><b>{x.name.replace(" (sample)", "")}</b>{x.blurb && <span>{x.blurb}</span>}</span>
+                    <Icon.arrow />
+                  </button>
+                ))}
+              </div>
+              {samples.some((x) => x.download) && (
+                <p className="xs muted dl">Demo archives for the zip flow: {samples.filter((x) => x.download).map((x, i, a) => (
+                  <span key={x.id}><a href={x.download!} download>{x.name.replace(" (sample)", "")}</a>{i < a.length - 1 ? ", " : ""}</span>
+                ))}.</p>
+              )}
+            </section>
+            <section className="local-card">
+              <b>Cannot share code?</b>
+              <p>Run Jade on your own machine. Nothing leaves your network.</p>
+              <Link className="btn" to="/local">Run locally <Icon.arrow /></Link>
+            </section>
+          </aside>
         </div>
       )}
     </div>
