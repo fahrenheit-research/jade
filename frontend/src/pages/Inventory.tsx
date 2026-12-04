@@ -1,14 +1,18 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Sev } from "../components/ui";
+import { Link, useSearchParams } from "react-router-dom";
+import { Icon, Sev } from "../components/ui";
 import { useJade } from "../store";
 
 const PQ_CLASS: Record<string, string> = { supported: "ok", upgrade: "amber", unknown: "neutral", none: "neutral", check: "blue" };
 
 export default function InventoryPage() {
-  const { derived, cbom, say } = useJade();
+  const { bundle, derived, cbom, say } = useJade();
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [qf, setQf] = useState<"all" | "qv" | "safe">("all");
+  const [q, setQ] = useState("");
+  const tab = (["assets", "certificates", "libraries"] as const).find((x) => x === params.get("tab")) || "assets";
   if (!derived) return <div className="page"><div className="empty">Building the inventory</div></div>;
   const inv = derived.inventory;
   const now = new Date();
@@ -19,32 +23,48 @@ export default function InventoryPage() {
     ["Certificates", inv.totals.certificates, "Read as metadata only"],
     ["Libraries", inv.totals.libraries, "Cryptographic libraries in use"],
   ];
+  const name = bundle ? (bundle.site?.domain ?? bundle.repo?.name ?? bundle.project.name.replace(/ \((sample|SBOM import|CBOM import)\)$/, "")) : "";
+  const qvN = inv.totals.quantum_vulnerable ?? 0;
+  const nA = inv.totals.assets ?? 0;
+  const headline = !nA ? "No cryptographic assets found." : `${nA} cryptographic ${nA === 1 ? "asset" : "assets"}. ${qvN ? `${qvN} ${qvN === 1 ? "is" : "are"} quantum-vulnerable.` : "None are quantum-vulnerable."}`;
+  const tabs: [string, string, number][] = [["assets", "Assets", inv.assets.length], ["certificates", "Certificates", inv.certificates.length], ["libraries", "Libraries", inv.libraries.length]];
+  const needle = q.trim().toLowerCase();
+  const assets = inv.assets.filter((a) => (qf === "all" || (qf === "qv") === !!a.quantum_vulnerable)
+    && (!needle || [a.algorithm, a.name, a.library, a.protocol, a.asset_type, ...a.files].some((s) => s && String(s).toLowerCase().includes(needle))));
   return (
     <div className="page">
-      <div className="page-head">
-        <div className="lead">
-          <h2>Inventory</h2>
-          <p className="sub">Every cryptographic asset Jade found, grouped by algorithm, key size, library and protocol.</p>
+      <section className="inv-hero">
+        <span className="ov-eb">{name} · Inventory</span>
+        <h1>{headline}</h1>
+        <div className="ov-stats">
+          {stats.map(([k, v]) => <div key={k} className={k === "Quantum-vulnerable" && v ? "hl" : ""}><b>{v ?? 0}</b><span>{k}</span></div>)}
         </div>
-        <button className="btn" disabled={busy} onClick={async () => { setBusy(true); try { say(`Saved ${await cbom()}`); } catch (e: any) { say(e.message); } finally { setBusy(false); } }}>
-          {busy ? "Preparing" : "Export CycloneDX 1.6 JSON"}
+      </section>
+
+      <div className="inv-tabs" role="tablist" aria-label="Inventory">
+        {tabs.map(([k, label, n]) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setParams(k === "assets" ? {} : { tab: k }, { replace: true })}>{label}<em>{n}</em></button>
+        ))}
+        <span className="grow" />
+        <button className="btn sm" disabled={busy} onClick={async () => { setBusy(true); try { say(`Saved ${await cbom()}`); } catch (e: any) { say(e.message); } finally { setBusy(false); } }}>
+          {busy ? "Preparing" : "Export CycloneDX 1.6"}
         </button>
       </div>
 
-      <div className="stats5" style={{ marginBottom: 16 }}>
-        {stats.map(([k, v, h], i) => (
-          <div key={k} className={`card ${i === 2 ? "cream tex-seigaiha" : ""}`}>
-            <div className="stat"><span className="v">{v ?? 0}</span><span className="k">{k}</span></div>
-            <p className="xs muted" style={{ marginTop: 6 }}>{h}</p>
-          </div>
-        ))}
+      {tab === "assets" && <>
+      <div className="inv-tools">
+        <div className="ov-seg" role="group" aria-label="Filter assets">
+          {([["all", "All"], ["qv", "Quantum-vulnerable"], ["safe", "Safe"]] as const).map(([k, l]) => (
+            <button key={k} aria-pressed={qf === k} className={qf === k ? "on" : ""} onClick={() => setQf(k)}>{l}</button>
+          ))}
+        </div>
+        <label className="search inv-search"><Icon.search /><input aria-label="Search assets" placeholder="Search algorithm, library or file" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
-
-      <div className="tablewrap" style={{ marginBottom: 18 }}>
+      {assets.length ? <div className="tablewrap">
         <table className="t">
           <thead><tr><th>Asset</th><th className="hide-sm">Type</th><th>Key size</th><th className="hide-sm">Library</th><th className="hide-sm">Protocol</th><th className="hide-sm">Usage</th><th>Where used</th><th className="r">Count</th><th>Worst</th></tr></thead>
           <tbody>
-            {inv.assets.map((a) => {
+            {assets.map((a) => {
               const key = `${a.name}|${a.library}|${a.protocol}`;
               return (
                 <tr key={key} className="click" onClick={() => setOpen(open === key ? null : key)}>
@@ -66,11 +86,10 @@ export default function InventoryPage() {
             })}
           </tbody>
         </table>
-      </div>
+      </div> : <div className="empty">{inv.assets.length ? "No assets match this filter." : "No cryptographic assets found."}</div>}
+      </>}
 
-      <div className="bento">
-        <div className="c7" style={{ minWidth: 0 }}>
-          <h2 style={{ margin: "4px 0 12px" }}>Certificates</h2>
+      {tab === "certificates" && (inv.certificates.length ? <>
           <div className="tablewrap">
             <table className="t">
               <thead><tr><th>Subject</th><th>Key</th><th className="hide-sm">Signature</th><th>Expires</th></tr></thead>
@@ -89,9 +108,9 @@ export default function InventoryPage() {
               </tbody>
             </table>
           </div>
-        </div>
-        <div className="c5" style={{ minWidth: 0 }}>
-          <h2 style={{ margin: "4px 0 12px" }}>Libraries</h2>
+      </> : <div className="empty">No certificates found.</div>)}
+
+      {tab === "libraries" && (inv.libraries.length ? <>
           <div className="tablewrap">
             <table className="t">
               <thead><tr><th>Library</th><th>Version</th><th>ML-KEM / ML-DSA</th></tr></thead>
@@ -106,8 +125,7 @@ export default function InventoryPage() {
               </tbody>
             </table>
           </div>
-        </div>
-      </div>
+      </> : <div className="empty"><b>No cryptographic libraries</b>{bundle?.site ? "A website scan reads the TLS handshake and certificates, not code. Scan the codebase to list its libraries." : "Jade found no cryptographic libraries in this scan."}</div>)}
     </div>
   );
 }

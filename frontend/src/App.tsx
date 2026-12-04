@@ -53,7 +53,7 @@ const STRIP = ["overview", "findings", "inventory", "risk", "plan", "reports"];
 const UTIL = ["/local", "/settings"];
 
 export default function App() {
-  const { locked, toast, bundle } = useJade();
+  const { locked, toast } = useJade();
   const loc = useLocation();
   useEffect(() => { document.title = "Jade Console"; }, []);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [loc.pathname]);
@@ -63,7 +63,7 @@ export default function App() {
     <>
       <Top />
       <div className="view" key={loc.pathname.split("/")[1] || "start"}>
-        {STRIP.includes(loc.pathname.split("/")[1]) && !(loc.pathname === "/overview" && !bundle) && <div className="pstrip-wrap"><ProjectStrip /></div>}
+        {STRIP.includes(loc.pathname.split("/")[1]) && !["/overview", "/inventory"].includes(loc.pathname) && <div className="pstrip-wrap"><ProjectStrip /></div>}
         <Routes location={loc}>
           <Route path="/" element={<Start />} />
           <Route path="/overview" element={<Need><Overview /></Need>} />

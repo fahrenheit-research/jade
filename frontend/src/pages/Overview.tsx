@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Bundle, cap, PROVIDER_LABEL, reviewOf, SEV_COLOUR, SEVERITIES, shortCommit, shortModel, TRUNC_LABEL } from "../api";
 import { CertInventory } from "../components/CertInventory";
@@ -22,7 +23,9 @@ function Skeleton() {
 }
 
 export default function Overview() {
-  const { bundle, derived, rec } = useJade();
+  const { bundle, derived, rec, report, say } = useJade();
+  const [cf, setCf] = useState("all");
+  const [busy, setBusy] = useState(false);
   if (!bundle) return rec ? <FreeOverview /> : null;
   const site = bundle.site;
   const repo = bundle.repo;
@@ -65,9 +68,8 @@ export default function Overview() {
   const sevTotal = Math.max(1, SEVERITIES.reduce((n, s) => n + (r.by_severity[s] || 0), 0));
   const card = cardFor(r.grade, r.score);
   const fmtD = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const checkTabs: [string, string, number][] = [["all", "All", site?.checks.length ?? 0], ...(["pass", "warn", "fail", "info"] as const).map((s) => [s, CHECK_LABEL[s], site?.checks.filter((c) => c.status === s).length ?? 0] as [string, string, number])];
   const props: [string, React.ReactNode][] = [
-    ["Grade", <><span className="ov-gt" style={{ color: t.ink, background: t.tint }}>{r.grade}</span>{r.score} / 100</>],
-    ["Status", <span style={{ color: t.ink }}>{t.label}</span>],
     ["Source", card.kind],
     ...card.meta.map(([k, v]) => [k, v] as [string, React.ReactNode]),
     ["Scanned", `${fmtD(card.date)}${site ? "" : `, ${dur ? `${dur} s` : "under 1 s"}`}`],
@@ -77,40 +79,48 @@ export default function Overview() {
 
   return (
     <div className="page">
+      <section className="ov-hero">
+        <span className="ov-seal" style={{ color: t.ink }} aria-label={`Grade ${r.grade}`}>{r.grade}</span>
+        <div className="ov-hero-body">
+          <span className="ov-eb">{card.name} · {card.kind} · {r.score} / 100 · {t.label}</span>
+          <h1>{VERDICT[r.grade] || VERDICT.F}</h1>
+          <div className="ov-stats">
+            {([["Open findings", r.open], ["Quantum-vulnerable", r.quantum_vulnerable], ["Post-quantum assets", r.post_quantum_assets], ["Systems", risk.systems.length]] as [string, number][]).map(([k, v]) => (
+              <div key={k}><b>{v}</b><span>{k}</span></div>
+            ))}
+          </div>
+          {bundle.import && <p className="ov-note">{importBasis(bundle)} Code, configuration and live connections were not part of this import.</p>}
+        </div>
+      </section>
       <div className="ov">
         <div className="ov-main">
-          <section className="ov-card">
-            <span className="ov-k">Verdict</span>
-            <p className="ov-verdict">{VERDICT[r.grade] || VERDICT.F}</p>
-            <div className="ov-stats">
-              {([["Open findings", r.open], ["Quantum-vulnerable", r.quantum_vulnerable], ["Post-quantum assets", r.post_quantum_assets], ["Systems", risk.systems.length]] as [string, number][]).map(([k, v]) => (
-                <div key={k}><b>{v}</b><span>{k}</span></div>
-              ))}
-            </div>
-            <div className="ov-bar" role="img" aria-label={SEVERITIES.map((s) => `${cap(s)} ${r.by_severity[s] || 0}`).join(", ")}>
-              {SEVERITIES.map((s) => (r.by_severity[s] ? <i key={s} style={{ flex: r.by_severity[s], background: SEV_COLOUR[s] }} /> : null))}
-              {sevTotal === 1 && !r.open ? <i style={{ flex: 1, background: "var(--line-2)" }} /> : null}
-            </div>
-            <div className="ov-legend">
-              {SEVERITIES.map((s) => (
-                <Link key={s} to={`/findings?sev=${s}`}><i style={{ background: SEV_COLOUR[s] }} />{cap(s)} <b>{r.by_severity[s] || 0}</b></Link>
-              ))}
-            </div>
-            {bundle.import && <p className="ov-note">{importBasis(bundle)} Code, configuration and live connections were not part of this import.</p>}
-          </section>
 
           {site && (
-            <section className="ov-card">
-              <div className="ov-h"><h3>Website checks</h3><span className={`chip ${site.facts.hybrid_pq ? "ok" : "blush"}`}><span className="dot" />{site.facts.hybrid_pq ? "Hybrid ML-KEM offered" : "No post-quantum key exchange"}</span></div>
-              <div className="ov-list">
-                {site.checks.map((c) => (
-                  <div key={c.id} className="ov-check">
-                    <span className={`chip ${c.status === "pass" ? "ok" : c.status === "fail" ? "blush" : c.status === "warn" ? "amber" : "neutral"}`}>{c.status === "pass" ? "Pass" : c.status === "fail" ? "Fail" : c.status === "warn" ? "Warn" : "Info"}</span>
-                    <div><b>{c.title}</b><code>{c.value}</code></div>
-                    <p>{c.explanation}</p>
-                  </div>
-                ))}
+            <section className="ov-card ov-checks">
+              <div className="ov-h">
+                <h3>Website checks</h3>
+                <div className="ov-seg" role="tablist" aria-label="Filter checks">
+                  {checkTabs.filter(([k, , n]) => k === "all" || n).map(([k, label, n]) => (
+                    <button key={k} role="tab" aria-selected={cf === k} className={cf === k ? "on" : ""} onClick={() => setCf(k)}>{label} {n}</button>
+                  ))}
+                </div>
               </div>
+              <div className="ov-tblwrap">
+                <table className="ov-tbl">
+                  <thead><tr><th>Result</th><th>Check</th><th className="hide-sm">Value</th><th className="hide-sm">What it means</th></tr></thead>
+                  <tbody>
+                    {site.checks.filter((c) => cf === "all" || c.status === cf).map((c) => (
+                      <tr key={c.id}>
+                        <td><span className={`chip ${CHECK_CHIP[c.status] || "neutral"}`}>{CHECK_LABEL[c.status] || "Info"}</span></td>
+                        <td><b>{c.title}</b><code className="sm-only">{c.value}</code><p className="sm-only">{c.explanation}</p></td>
+                        <td className="hide-sm"><code>{c.value}</code></td>
+                        <td className="hide-sm"><p>{c.explanation}</p></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="ov-foot"><span className={`chip ${site.facts.hybrid_pq ? "ok" : "blush"}`}><span className="dot" />{site.facts.hybrid_pq ? "Hybrid ML-KEM offered" : "No post-quantum key exchange"}</span></div>
             </section>
           )}
           {site && (
@@ -146,10 +156,10 @@ export default function Overview() {
                 {plan.phases.map((p, i) => {
                   const n = p.steps.reduce((a, s) => a + s.finding_count, 0);
                   return (
-                    <Link key={p.key} to="/plan" className={`ov-phase ${n ? "" : "empty"}`}>
+                    <Link key={p.key} to="/plan" className={`ov-phase ${n ? "" : "quiet"}`}>
                       <span className="n">{i + 1}</span>
                       <div><b>{p.name}</b><small>{p.window}</small></div>
-                      <span className="c">{n} findings · {p.steps.length} steps</span>
+                      <span className="c">{n} {n === 1 ? "finding" : "findings"} · {p.steps.length} {p.steps.length === 1 ? "step" : "steps"}</span>
                     </Link>
                   );
                 })}
@@ -160,12 +170,24 @@ export default function Overview() {
 
         <aside className="ov-side">
           <section className="ov-card sm">
-            <h4 className="ov-sh">Properties</h4>
-            <dl className="ov-props">
+            <h4 className="ov-sh">Open findings by severity</h4>
+          <div className="ov-bar" role="img" aria-label={SEVERITIES.map((s) => `${cap(s)} ${r.by_severity[s] || 0}`).join(", ")}>
+            {SEVERITIES.map((s) => (r.by_severity[s] ? <i key={s} style={{ flex: r.by_severity[s], background: SEV_COLOUR[s] }} /> : null))}
+            {sevTotal === 1 && !r.open ? <i style={{ flex: 1, background: "var(--line-2)" }} /> : null}
+          </div>
+          <div className="ov-legend">
+            {SEVERITIES.map((s) => (
+              <Link key={s} to={`/findings?sev=${s}`}><i style={{ background: SEV_COLOUR[s] }} />{cap(s)} <b>{r.by_severity[s] || 0}</b></Link>
+            ))}
+          </div>
+            <dl className="ov-props ov-props-sep">
               {props.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
             </dl>
             {card.badges?.length ? <div className="row" style={{ gap: 6, marginTop: 10 }}>{card.badges.map((b) => <span key={b.label} className={`chip ${b.tone || "amber"}`} title={b.title}>{b.label}</span>)}</div> : null}
-            <DownloadCardButton data={card} className="btn sm ov-dl" />
+            <div className="ov-dls">
+              <button className="btn sm primary pri" disabled={busy} onClick={async () => { setBusy(true); try { say(`Saved ${await report("board")}`); } catch (e: any) { say(e.message); } finally { setBusy(false); } }}>{busy ? "Preparing" : "Download report"}</button>
+              <DownloadCardButton data={card} className="btn sm" label="Grade card" />
+            </div>
           </section>
 
           <section className="ov-card sm">
@@ -198,6 +220,9 @@ export default function Overview() {
     </div>
   );
 }
+
+const CHECK_CHIP: Record<string, string> = { pass: "ok", fail: "blush", warn: "amber", info: "neutral" };
+const CHECK_LABEL: Record<string, string> = { pass: "Pass", fail: "Fail", warn: "Warn", info: "Info" };
 
 export function repoBadges(repo: { truncated?: string | null | false; private?: boolean }) {
   const b: { label: string; title?: string; tone?: "amber" | "neutral" | "blue" }[] = [];
