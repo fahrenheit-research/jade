@@ -15,9 +15,11 @@ Requests are refused with a clear message until the required three are set.
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import smtplib
+import socket
 import ssl
 from datetime import datetime, timezone
 from email.message import EmailMessage
@@ -26,7 +28,7 @@ from email.utils import formataddr
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import hosted
+from . import hosted, netguard
 
 router = APIRouter()
 
@@ -109,6 +111,22 @@ def _build(name: str, email: str, request: Request, sender: str) -> EmailMessage
     return msg
 
 
+def _allow_smtp(stack: contextlib.ExitStack, host: str, port: int) -> None:
+    """Open the offline guard for this one SMTP destination, for the duration of the send.
+
+    Jade blocks every outbound connection except the model endpoint, so the mail server has to be
+    allowed explicitly. This uses the same narrow, scoped mechanism a website scan uses for its one
+    validated target: only the addresses this host resolves to, only on this port, and the hole
+    closes as soon as the ExitStack unwinds. Scan data still has nowhere to go.
+    """
+    try:
+        infos = netguard.raw_getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError:
+        return  # let the connection attempt fail normally and be reported as a send failure
+    for ip in {info[4][0] for info in infos}:
+        stack.enter_context(netguard.allow_target(ip, port))
+
+
 def send_request(name: str, email: str, request: Request) -> None:
     settings = _smtp_settings()
     if settings is None:
@@ -116,6 +134,12 @@ def send_request(name: str, email: str, request: Request) -> None:
     host, port, user, password = settings
     msg = _build(name, email, request, user)
     context = ssl.create_default_context()
+    with contextlib.ExitStack() as stack:
+        _allow_smtp(stack, host, port)
+        _send(host, port, user, password, msg, context)
+
+
+def _send(host, port, user, password, msg, context) -> None:
     if port == 465:
         with smtplib.SMTP_SSL(host, port, timeout=SMTP_TIMEOUT, context=context) as s:
             s.login(user, password)

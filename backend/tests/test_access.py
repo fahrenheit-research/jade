@@ -5,7 +5,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jade import access, hosted
+from jade import access, hosted, netguard
 
 
 class FakeSMTP:
@@ -48,6 +48,9 @@ class FakeSMTPSSL(FakeSMTP):
 def client(monkeypatch):
     FakeSMTP.sent, FakeSMTP.connections, FakeSMTP.creds, FakeSMTP.fail = [], [], [], None
     hosted.limiter._hits.clear()
+    netguard._site_targets.clear()
+    monkeypatch.setattr(netguard, "raw_getaddrinfo",
+                        lambda h, p, **kw: [(2, 1, 6, "", ("142.250.1.108", p)), (2, 1, 6, "", ("142.250.1.109", p))])
     monkeypatch.setattr(access.smtplib, "SMTP", FakeSMTP)
     monkeypatch.setattr(access.smtplib, "SMTP_SSL", FakeSMTPSSL)
     monkeypatch.setenv("JADE_SMTP_HOST", "smtp.gmail.com")
@@ -142,3 +145,28 @@ def test_missing_smtp_config_says_so(client, monkeypatch, missing):
     monkeypatch.delenv(missing)
     r = client.post("/api/early-access", json={"name": "Ana", "email": "ana@acme.com"})
     assert r.status_code == 503 and "research@fahrenheitresearch.si" in r.json()["detail"]
+
+
+def test_offline_guard_opens_only_for_the_send_and_closes_after(client, monkeypatch):
+    """Jade blocks all egress, so the send needs a hole. It must be narrow and must not outlive the send."""
+    during = {}
+    original = FakeSMTP.__init__
+
+    def spy(self, host, port, timeout=None, context=None):
+        during["targets"] = dict(netguard._site_targets)
+        return original(self, host, port, timeout=timeout, context=context)
+
+    monkeypatch.setattr(FakeSMTP, "__init__", spy)
+    r = client.post("/api/early-access", json={"name": "Ana", "email": "ana@acme.com"})
+    assert r.status_code == 200
+    # open while connecting, scoped to the resolved mail server addresses on the SMTP port only
+    assert set(during["targets"]) == {("142.250.1.108", 587), ("142.250.1.109", 587)}
+    # and shut again afterwards, so nothing else can use it
+    assert netguard._site_targets == {}
+
+
+def test_offline_guard_closes_even_when_the_send_fails(client):
+    FakeSMTP.fail = smtplib.SMTPAuthenticationError(535, b"nope")
+    r = client.post("/api/early-access", json={"name": "Ana", "email": "ana@acme.com"})
+    assert r.status_code == 502
+    assert netguard._site_targets == {}, "a failed send must not leave the guard open"
