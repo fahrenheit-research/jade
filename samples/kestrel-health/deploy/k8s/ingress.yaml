@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: records
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-protocols: "TLSv1 TLSv1.1 TLSv1.2"
+    nginx.ingress.kubernetes.io/ssl-ciphers: "ECDHE-RSA-AES128-SHA:DES-CBC3-SHA:AES128-SHA"
+spec:
+  tls:
+    - hosts: [records.kestrel-health.example]
+      secretName: records-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: records-tls
+spec:
+  secretName: records-tls
+  privateKey:
+    algorithm: RSA
+    size: 2048
+  dnsNames: [records.kestrel-health.example]

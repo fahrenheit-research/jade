@@ -1,0 +1,7 @@
+server:
+  port: 8443
+  ssl:
+    enabled: true
+    key-store: classpath:keystore.jks
+    key-store-password: changeit
+    enabled-protocols: TLSv1.1,TLSv1.2

@@ -1,0 +1,7 @@
+/* mbedTLS profile for the meter (demo) */
+#define MBEDTLS_ECDSA_C
+#define MBEDTLS_ECDH_C
+#define MBEDTLS_ECP_DP_SECP256R1_ENABLED
+#define MBEDTLS_KEY_EXCHANGE_ECDHE_ECDSA_ENABLED
+#define MBEDTLS_DES_C
+#define MBEDTLS_SHA1_C

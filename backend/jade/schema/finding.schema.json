@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fahrenheit.research/jade/finding.schema.json",
+  "title": "Jade finding (draft)",
+  "description": "Draft schema for one cryptographic finding. The final schema file will come from the model team; swap this file and the validator picks it up.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "file", "line_start", "line_end", "language", "category", "algorithm",
+    "key_size", "library", "protocol", "usage", "quantum_vulnerable", "severity",
+    "hndl_risk", "confidence", "rationale", "suggested_fix", "patch"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "file": { "type": "string", "minLength": 1 },
+    "line_start": { "type": "integer", "minimum": 1 },
+    "line_end": { "type": "integer", "minimum": 1 },
+    "language": { "type": "string" },
+    "category": { "enum": ["code", "config", "certificate", "dependency"] },
+    "algorithm": { "type": "string", "minLength": 1 },
+    "key_size": { "type": ["integer", "null"], "minimum": 0 },
+    "library": { "type": ["string", "null"] },
+    "protocol": { "type": ["string", "null"] },
+    "usage": { "enum": ["key_exchange", "signature", "encryption", "hashing", "random", "other"] },
+    "quantum_vulnerable": { "type": "boolean" },
+    "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+    "hndl_risk": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "rationale": { "type": "string", "minLength": 1 },
+    "suggested_fix": { "type": "string", "minLength": 1 },
+    "patch": { "type": ["string", "null"] }
+  }
+}

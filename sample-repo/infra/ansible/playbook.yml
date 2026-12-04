@@ -1,0 +1,12 @@
+- hosts: terminals
+  tasks:
+    - name: Terminal private key
+      community.crypto.openssl_privatekey:
+        path: /etc/terminal/key.pem
+        type: RSA
+        size: 1024
+    - name: Terminal CSR
+      community.crypto.openssl_csr:
+        path: /etc/terminal/req.csr
+        privatekey_path: /etc/terminal/key.pem
+        digest: sha1

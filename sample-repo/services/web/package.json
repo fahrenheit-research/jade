@@ -1,0 +1,10 @@
+{
+  "name": "northwind-web",
+  "version": "2.3.1",
+  "private": true,
+  "dependencies": {
+    "jsonwebtoken": "8.5.1",
+    "node-forge": "0.10.0",
+    "express": "4.18.2"
+  }
+}

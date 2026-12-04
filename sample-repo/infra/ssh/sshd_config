@@ -1,0 +1,7 @@
+Port 22
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/ssh/ssh_host_ecdsa_key
+KexAlgorithms diffie-hellman-group14-sha1,ecdh-sha2-nistp256
+Ciphers aes128-ctr,3des-cbc
+MACs hmac-sha1,hmac-md5
+PasswordAuthentication no

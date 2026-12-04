@@ -1,0 +1,12 @@
+- hosts: hl7_gateways
+  tasks:
+    - name: Gateway private key
+      community.crypto.openssl_privatekey:
+        path: /etc/hl7/key.pem
+        type: RSA
+        size: 2048
+    - name: Gateway CSR
+      community.crypto.openssl_csr:
+        path: /etc/hl7/req.csr
+        privatekey_path: /etc/hl7/key.pem
+        digest: sha1

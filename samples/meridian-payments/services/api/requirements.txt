@@ -1,0 +1,5 @@
+fastapi==0.95.2
+cryptography==3.4.8
+pyjwt==1.7.1
+pycryptodome==3.10.1
+requests==2.25.1
