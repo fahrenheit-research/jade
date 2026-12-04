@@ -1,19 +1,28 @@
 """Early access requests from the landing page.
 
 A visitor gives a name and a work email address. The request is emailed to the research team
-through Resend (https://resend.com). Configure with environment variables:
+over SMTP. Google Workspace works well here because the domain's SPF and DKIM are already set
+up for it, so no extra DNS records are needed. Configure with environment variables:
 
-  RESEND_API_KEY    required; requests are refused with a clear message until it is set
-  JADE_ACCESS_FROM  sender on a domain verified in Resend (default: Jade <jade@fahrenheitresearch.si>)
-  JADE_ACCESS_TO    recipient (default: research@fahrenheitresearch.si)
+  JADE_SMTP_HOST      required; e.g. smtp.gmail.com
+  JADE_SMTP_USER      required; the mailbox that authenticates and sends
+  JADE_SMTP_PASSWORD  required; an app password, not the account password
+  JADE_SMTP_PORT      optional; 587 (STARTTLS, the default) or 465 (implicit TLS)
+  JADE_ACCESS_FROM    optional; defaults to the SMTP user, which is what Workspace requires
+  JADE_ACCESS_TO      optional; recipient (default: research@fahrenheitresearch.si)
+
+Requests are refused with a clear message until the required three are set.
 """
 from __future__ import annotations
 
 import os
 import re
+import smtplib
+import ssl
 from datetime import datetime, timezone
+from email.message import EmailMessage
+from email.utils import formataddr
 
-import httpx
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
@@ -22,8 +31,8 @@ from . import hosted
 router = APIRouter()
 
 ACCESS_TO = "research@fahrenheitresearch.si"
-ACCESS_FROM = "Jade early access <jade@fahrenheitresearch.si>"
-RESEND_URL = "https://api.resend.com/emails"
+FROM_NAME = "Jade early access"
+SMTP_TIMEOUT = 20.0
 EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@([A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+)$")
 
 # Free and personal mailbox providers. Requests must come from a work domain.
@@ -64,13 +73,31 @@ def _clean(text: str) -> str:
     return " ".join(text.split())
 
 
+def _smtp_settings() -> tuple[str, int, str, str] | None:
+    host = (os.environ.get("JADE_SMTP_HOST") or "").strip()
+    user = (os.environ.get("JADE_SMTP_USER") or "").strip()
+    password = os.environ.get("JADE_SMTP_PASSWORD") or ""
+    if not (host and user and password):
+        return None
+    try:
+        port = int(os.environ.get("JADE_SMTP_PORT") or 587)
+    except ValueError:
+        port = 587
+    return host, port, user, password
+
+
 def sender_configured() -> bool:
-    return bool(os.environ.get("RESEND_API_KEY"))
+    return _smtp_settings() is not None
 
 
-def send_request(name: str, email: str, request: Request) -> None:
+def _build(name: str, email: str, request: Request, sender: str) -> EmailMessage:
     when = datetime.now(timezone.utc).strftime("%d %B %Y, %H:%M UTC")
-    text = (
+    msg = EmailMessage()
+    msg["From"] = os.environ.get("JADE_ACCESS_FROM") or formataddr((FROM_NAME, sender))
+    msg["To"] = os.environ.get("JADE_ACCESS_TO") or ACCESS_TO
+    msg["Reply-To"] = email
+    msg["Subject"] = f"Jade early access request: {name}"
+    msg.set_content(
         "A new early access request arrived from the Jade landing page.\n\n"
         f"Name: {name}\n"
         f"Work email: {email}\n"
@@ -79,16 +106,27 @@ def send_request(name: str, email: str, request: Request) -> None:
         f"Page: {request.headers.get('referer') or 'not given'}\n\n"
         "Reply to this email to contact them directly.\n"
     )
-    payload = {
-        "from": os.environ.get("JADE_ACCESS_FROM") or ACCESS_FROM,
-        "to": [os.environ.get("JADE_ACCESS_TO") or ACCESS_TO],
-        "reply_to": email,
-        "subject": f"Jade early access request: {name}",
-        "text": text,
-    }
-    r = httpx.post(RESEND_URL, json=payload, timeout=15,
-                   headers={"Authorization": f"Bearer {os.environ['RESEND_API_KEY']}"})
-    r.raise_for_status()
+    return msg
+
+
+def send_request(name: str, email: str, request: Request) -> None:
+    settings = _smtp_settings()
+    if settings is None:
+        raise RuntimeError("SMTP is not configured")
+    host, port, user, password = settings
+    msg = _build(name, email, request, user)
+    context = ssl.create_default_context()
+    if port == 465:
+        with smtplib.SMTP_SSL(host, port, timeout=SMTP_TIMEOUT, context=context) as s:
+            s.login(user, password)
+            s.send_message(msg)
+    else:
+        with smtplib.SMTP(host, port, timeout=SMTP_TIMEOUT) as s:
+            s.ehlo()
+            s.starttls(context=context)
+            s.ehlo()
+            s.login(user, password)
+            s.send_message(msg)
 
 
 @router.post("/api/early-access")
@@ -107,6 +145,6 @@ def early_access(body: AccessIn, request: Request):
         raise HTTPException(503, "Requests are not being accepted online yet. Email research@fahrenheitresearch.si instead.")
     try:
         send_request(name, email, request)
-    except httpx.HTTPError:
+    except (smtplib.SMTPException, OSError):
         raise HTTPException(502, "We could not send your request just now. Try again, or email research@fahrenheitresearch.si.")
     return {"ok": True}

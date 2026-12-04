@@ -6,3 +6,4 @@ frontend/dist/
 frontend/tsconfig.tsbuildinfo
 backend/data/
 .vercel
+.env*

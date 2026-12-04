@@ -1,5 +1,6 @@
-"""Early access requests: work email only, emailed to the research team, open past the PIN gate."""
-import httpx
+"""Early access requests: work email only, emailed to the research team over SMTP, open past the PIN gate."""
+import smtplib
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -7,24 +8,52 @@ from fastapi.testclient import TestClient
 from jade import access, hosted
 
 
-class FakeResend:
-    sent: list = []
-    fail = False
+class FakeSMTP:
+    """Stands in for smtplib.SMTP. Records what was sent and how it connected."""
 
-    @classmethod
-    def post(cls, url, json=None, headers=None, timeout=None):
-        if cls.fail:
-            raise httpx.ConnectError("down")
-        cls.sent.append((url, json, headers))
-        return httpx.Response(200, json={"id": "x"}, request=httpx.Request("POST", url))
+    sent: list = []
+    connections: list = []
+    creds: list = []
+    fail: Exception | None = None
+
+    def __init__(self, host, port, timeout=None, context=None):
+        type(self).connections.append((type(self).__name__, host, port, timeout))
+        if FakeSMTP.fail is not None:
+            raise FakeSMTP.fail
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def ehlo(self):
+        pass
+
+    def starttls(self, context=None):
+        self.started_tls = True
+
+    def login(self, user, password):
+        type(self).creds.append((user, password))
+
+    def send_message(self, msg):
+        type(self).sent.append(msg)
+
+
+class FakeSMTPSSL(FakeSMTP):
+    pass
 
 
 @pytest.fixture()
 def client(monkeypatch):
-    FakeResend.sent, FakeResend.fail = [], False
+    FakeSMTP.sent, FakeSMTP.connections, FakeSMTP.creds, FakeSMTP.fail = [], [], [], None
     hosted.limiter._hits.clear()
-    monkeypatch.setattr(access.httpx, "post", FakeResend.post)
-    monkeypatch.setenv("RESEND_API_KEY", "re_test_key")
+    monkeypatch.setattr(access.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(access.smtplib, "SMTP_SSL", FakeSMTPSSL)
+    monkeypatch.setenv("JADE_SMTP_HOST", "smtp.gmail.com")
+    monkeypatch.setenv("JADE_SMTP_USER", "jade@fahrenheitresearch.si")
+    monkeypatch.setenv("JADE_SMTP_PASSWORD", "app-password")
+    monkeypatch.delenv("JADE_SMTP_PORT", raising=False)
     monkeypatch.delenv("JADE_ACCESS_FROM", raising=False)
     monkeypatch.delenv("JADE_ACCESS_TO", raising=False)
     monkeypatch.setenv("JADE_ACCESS_PIN", "246810")  # gate on: the form must still work without a session
@@ -38,7 +67,7 @@ def client(monkeypatch):
 def test_personal_addresses_are_refused(client, email):
     r = client.post("/api/early-access", json={"name": "Ana", "email": email})
     assert r.status_code == 422 and "work email" in r.json()["detail"]
-    assert FakeResend.sent == []
+    assert FakeSMTP.sent == []
 
 
 @pytest.mark.parametrize("email", ["nope", "a@b", "a@@acme.com", "a b@acme.com"])
@@ -49,17 +78,50 @@ def test_invalid_addresses_are_refused(client, email):
 def test_work_address_is_emailed_to_research(client):
     r = client.post("/api/early-access", json={"name": "Ana  Novak\n", "email": "ana.novak@acme-bank.si"})
     assert r.status_code == 200 and r.json() == {"ok": True}
-    ((url, payload, headers),) = FakeResend.sent
-    assert url == "https://api.resend.com/emails" and headers["Authorization"] == "Bearer re_test_key"
-    assert payload["to"] == ["research@fahrenheitresearch.si"]
-    assert payload["reply_to"] == "ana.novak@acme-bank.si"
-    assert payload["subject"] == "Jade early access request: Ana Novak"
-    assert "Name: Ana Novak" in payload["text"] and "Company domain: acme-bank.si" in payload["text"]
+    (msg,) = FakeSMTP.sent
+    assert msg["To"] == "research@fahrenheitresearch.si"
+    assert msg["Reply-To"] == "ana.novak@acme-bank.si"
+    assert msg["Subject"] == "Jade early access request: Ana Novak"
+    body = msg.get_content()
+    assert "Name: Ana Novak" in body and "Company domain: acme-bank.si" in body
+
+
+def test_from_defaults_to_the_smtp_user(client):
+    client.post("/api/early-access", json={"name": "Ana", "email": "ana@acme.com"})
+    (msg,) = FakeSMTP.sent
+    # Workspace only lets you send as the authenticated mailbox or one of its aliases.
+    assert msg["From"] == "Jade early access <jade@fahrenheitresearch.si>"
+
+
+def test_access_from_can_be_overridden(client, monkeypatch):
+    monkeypatch.setenv("JADE_ACCESS_FROM", "Jade <noreply@fahrenheitresearch.si>")
+    client.post("/api/early-access", json={"name": "Ana", "email": "ana@acme.com"})
+    assert FakeSMTP.sent[0]["From"] == "Jade <noreply@fahrenheitresearch.si>"
+
+
+def test_starttls_on_587_by_default(client):
+    client.post("/api/early-access", json={"name": "Ana", "email": "ana@acme.com"})
+    (name, host, port, timeout) = FakeSMTP.connections[0]
+    assert (name, host, port) == ("FakeSMTP", "smtp.gmail.com", 587)
+    assert timeout == access.SMTP_TIMEOUT
+    assert FakeSMTP.creds == [("jade@fahrenheitresearch.si", "app-password")]
+
+
+def test_implicit_tls_on_465(client, monkeypatch):
+    monkeypatch.setenv("JADE_SMTP_PORT", "465")
+    client.post("/api/early-access", json={"name": "Ana", "email": "ana@acme.com"})
+    assert FakeSMTP.connections[0][:3] == ("FakeSMTPSSL", "smtp.gmail.com", 465)
+
+
+def test_bad_port_falls_back_to_587(client, monkeypatch):
+    monkeypatch.setenv("JADE_SMTP_PORT", "not-a-number")
+    client.post("/api/early-access", json={"name": "Ana", "email": "ana@acme.com"})
+    assert FakeSMTP.connections[0][2] == 587
 
 
 def test_honeypot_is_dropped_quietly(client):
     r = client.post("/api/early-access", json={"name": "Bot", "email": "bot@acme.com", "website": "http://spam"})
-    assert r.status_code == 200 and FakeResend.sent == []
+    assert r.status_code == 200 and FakeSMTP.sent == []
 
 
 def test_rate_limited(client):
@@ -68,13 +130,15 @@ def test_rate_limited(client):
     assert client.post("/api/early-access", json={"name": "Ana", "email": "ana@acme.com"}).status_code == 429
 
 
-def test_send_failure_is_reported(client):
-    FakeResend.fail = True
+@pytest.mark.parametrize("boom", [smtplib.SMTPAuthenticationError(535, b"bad creds"), smtplib.SMTPConnectError(421, "down"), OSError("connection refused")])
+def test_send_failure_is_reported(client, boom):
+    FakeSMTP.fail = boom
     r = client.post("/api/early-access", json={"name": "Ana", "email": "ana@acme.com"})
     assert r.status_code == 502 and "research@fahrenheitresearch.si" in r.json()["detail"]
 
 
-def test_missing_key_says_so(client, monkeypatch):
-    monkeypatch.delenv("RESEND_API_KEY")
+@pytest.mark.parametrize("missing", ["JADE_SMTP_HOST", "JADE_SMTP_USER", "JADE_SMTP_PASSWORD"])
+def test_missing_smtp_config_says_so(client, monkeypatch, missing):
+    monkeypatch.delenv(missing)
     r = client.post("/api/early-access", json={"name": "Ana", "email": "ana@acme.com"})
     assert r.status_code == 503 and "research@fahrenheitresearch.si" in r.json()["detail"]
