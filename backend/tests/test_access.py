@@ -51,7 +51,7 @@ def client(monkeypatch):
     monkeypatch.setattr(access.smtplib, "SMTP", FakeSMTP)
     monkeypatch.setattr(access.smtplib, "SMTP_SSL", FakeSMTPSSL)
     monkeypatch.setenv("JADE_SMTP_HOST", "smtp.gmail.com")
-    monkeypatch.setenv("JADE_SMTP_USER", "jade@fahrenheitresearch.si")
+    monkeypatch.setenv("JADE_SMTP_USER", "research@fahrenheitresearch.si")
     monkeypatch.setenv("JADE_SMTP_PASSWORD", "app-password")
     monkeypatch.delenv("JADE_SMTP_PORT", raising=False)
     monkeypatch.delenv("JADE_ACCESS_FROM", raising=False)
@@ -90,7 +90,7 @@ def test_from_defaults_to_the_smtp_user(client):
     client.post("/api/early-access", json={"name": "Ana", "email": "ana@acme.com"})
     (msg,) = FakeSMTP.sent
     # Workspace only lets you send as the authenticated mailbox or one of its aliases.
-    assert msg["From"] == "Jade early access <jade@fahrenheitresearch.si>"
+    assert msg["From"] == "Jade early access <research@fahrenheitresearch.si>"
 
 
 def test_access_from_can_be_overridden(client, monkeypatch):
@@ -104,7 +104,7 @@ def test_starttls_on_587_by_default(client):
     (name, host, port, timeout) = FakeSMTP.connections[0]
     assert (name, host, port) == ("FakeSMTP", "smtp.gmail.com", 587)
     assert timeout == access.SMTP_TIMEOUT
-    assert FakeSMTP.creds == [("jade@fahrenheitresearch.si", "app-password")]
+    assert FakeSMTP.creds == [("research@fahrenheitresearch.si", "app-password")]
 
 
 def test_implicit_tls_on_465(client, monkeypatch):
