@@ -18,9 +18,8 @@ export default function Local() {
     <div className="page local">
       <div className="page-head">
         <div className="lead">
-          <span className="eyebrow">Run Jade locally</span>
-          <h1>Scan code that cannot leave your network.</h1>
-          <p className="sub">jade-cli runs Jade's rule engine on your own machine and writes a CycloneDX 1.6 cryptographic bill of materials (CBOM). Your source code is never uploaded.</p>
+          <h1>Run Jade locally</h1>
+          <p className="sub">Scan code that cannot leave your network. jade-cli runs Jade's rule engine on your own machine and writes a CycloneDX 1.6 cryptographic bill of materials (CBOM). Your source code is never uploaded.</p>
         </div>
       </div>
       <div className="bento">

@@ -52,8 +52,7 @@ export default function Findings() {
     <div className="page">
       <div className="page-head">
         <div className="lead">
-          <span className="eyebrow">Findings</span>
-          <h1>{bundle!.project.name}</h1>
+          <h2>Findings</h2>
           <p className="sub">{rows.length} shown of {items.length} · {counts.needs_review || 0} need review · {counts.accepted || 0} fixes accepted</p>
         </div>
         {accepted.length > 0 && (

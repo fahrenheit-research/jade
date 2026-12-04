@@ -6,7 +6,7 @@ import { useJade } from "../store";
 const PQ_CLASS: Record<string, string> = { supported: "ok", upgrade: "amber", unknown: "neutral", none: "neutral", check: "blue" };
 
 export default function InventoryPage() {
-  const { bundle, derived, cbom, say } = useJade();
+  const { derived, cbom, say } = useJade();
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (!derived) return <div className="page"><div className="empty">Building the inventory</div></div>;
@@ -23,11 +23,10 @@ export default function InventoryPage() {
     <div className="page">
       <div className="page-head">
         <div className="lead">
-          <span className="eyebrow">Inventory · cryptographic bill of materials</span>
-          <h1>{bundle!.project.name}</h1>
+          <h2>Inventory</h2>
           <p className="sub">Every cryptographic asset Jade found, grouped by algorithm, key size, library and protocol.</p>
         </div>
-        <button className="btn dark" disabled={busy} onClick={async () => { setBusy(true); try { say(`Saved ${await cbom()}`); } catch (e: any) { say(e.message); } finally { setBusy(false); } }}>
+        <button className="btn" disabled={busy} onClick={async () => { setBusy(true); try { say(`Saved ${await cbom()}`); } catch (e: any) { say(e.message); } finally { setBusy(false); } }}>
           {busy ? "Preparing" : "Export CycloneDX 1.6 JSON"}
         </button>
       </div>

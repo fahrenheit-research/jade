@@ -11,8 +11,7 @@ export default function Settings() {
     <div className="page">
       <div className="page-head">
         <div className="lead">
-          <span className="eyebrow">Access and model</span>
-          <h1>Settings</h1>
+          <h1>Access and model</h1>
           <p className="sub">This test deployment reads its model settings from the server environment. Changing the model is a matter of changing three environment variables.</p>
         </div>
       </div>
