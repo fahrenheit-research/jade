@@ -6,7 +6,7 @@
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/index.py": {
-      "maxDuration": 800,
+      "maxDuration": 300,
       "includeFiles": "{backend/jade/**,sample-repo/**,samples/**}",
       "excludeFiles": "{frontend/**,backend/tests/**,**/__pycache__/**,sample-repo/.git/**}"
     }
