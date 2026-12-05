@@ -69,13 +69,13 @@ function scanType(name: string): { k: "site" | "code"; label: string; name: stri
   return { k: "code", label: "Codebase", name };
 }
 const initials = (n: string) => n.replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
-const ico = (d: string) => () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+const ico = (body: JSX.Element) => () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{body}</svg>;
 /** Card copy for the bundled samples: a sector label and a one-line summary of the full blurb. */
 const SAMPLE_META: Record<string, { cat: string; line: string; icon: ReturnType<typeof ico> }> = {
-  northwind: { cat: "Mixed estate", line: "Services, web servers, VPN and SSH across six languages.", icon: ico("M5 12a2 2 0 1 0 0-.01M17 6a2 2 0 1 0 0-.01M17 18a2 2 0 1 0 0-.01M7 12h4m0 0V7.5a1.5 1.5 0 0 1 1.5-1.5H15m-4 6v4.5a1.5 1.5 0 0 0 1.5 1.5H15") },
-  meridian: { cat: "Payments", line: "A payments API with RSA signing and ECDH session keys.", icon: ico("M4 10h16M12 4l8 4H4l8-4ZM6 10v7m4-7v7m4-7v7m4-7v7M4 20h16") },
-  kestrel: { cat: "Healthcare", line: "Patient records with RSA key wrapping and 3DES archives.", icon: ico("M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10ZM8 12h2l1-2 2 4 1-2h2") },
-  atlas: { cat: "Energy", line: "Meter firmware, a Go gateway and VPN tunnels at the edge.", icon: ico("M13 3 5 14h6l-1 7 8-11h-6l1-7Z") },
+  northwind: { cat: "Mixed estate", line: "Services, web servers, VPN and SSH across six languages.", icon: ico(<><circle cx="5.5" cy="12" r="2.5" /><circle cx="18.5" cy="5.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /><path d="M8 12h3.5M11.5 12V7.5c0-1.1.9-2 2-2H16M11.5 12v4.5c0 1.1.9 2 2 2H16" /></>) },
+  meridian: { cat: "Payments", line: "A payments API with RSA signing and ECDH session keys.", icon: ico(<><path d="M3 9.5 12 4l9 5.5H3Z" /><path d="M5.5 10v7M10 10v7M14 10v7M18.5 10v7M3 20h18" /></>) },
+  kestrel: { cat: "Healthcare", line: "Patient records with RSA key wrapping and 3DES archives.", icon: ico(<><path d="M12 20.5S3.5 15.3 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.1-8.5 11.3-8.5 11.3Z" /><path d="M7 12.5h2.6l1.4-2.6 2 4.6 1.4-2h2.6" /></>) },
+  atlas: { cat: "Energy", line: "Meter firmware, a Go gateway and VPN tunnels at the edge.", icon: ico(<path d="M13.5 2.5 4.5 14h7l-1 7.5 9-11.5h-7l1-7.5Z" />) },
 };
 const when = (t: number) => new Date(t * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
