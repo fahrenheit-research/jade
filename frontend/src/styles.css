@@ -2773,3 +2773,29 @@ body { font-size: 16px; color: var(--body); }
 @media (max-width: 1100px) { .pl-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pl-body { grid-template-columns: 1fr; gap: 16px; } }
 @media (max-width: 600px) { .pl-tiles { grid-template-columns: 1fr; } .pl-steps2 .dk-bdg.b-outline:not(.pl-eff) { display: none; } }
 .pl-steps2 { align-content: start; }
+
+/* reports */
+.reports2 .dk-sec-h:first-of-type { margin-top: 32px; }
+.rp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.rp-card { display: flex; flex-direction: column; }
+.rp-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.rp-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: #F4F4F2; color: #45433E; }
+.rp-card h3 { margin: 0; font: 500 16px var(--sans); color: #141311; }
+.rp-card p { margin: 6px 0 14px; font-size: 14px; line-height: 1.5; color: #45433E; }
+.rp-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+.rp-tags span { padding: 3px 8px; border-radius: 6px; background: #F4F4F2; font-size: 12.5px; color: #45433E; }
+.rp-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 16px; border-top: 1px solid #EDEDEB; font-size: 13.5px; color: #6F6B63; }
+.rp-foot .btn { height: 36px; padding: 0 14px; font-size: 14px; }
+.rp-foot .btn svg { width: 15px; height: 15px; }
+.rp-empty { display: grid; justify-items: center; gap: 6px; padding: 28px 16px 12px; text-align: center; }
+.rp-empty .rp-ic { width: 44px; height: 44px; margin-bottom: 8px; }
+.rp-empty b { font-size: 15px; font-weight: 500; color: #141311; }
+.rp-empty p { max-width: 360px; margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: #6F6B63; }
+.rp-fixes { margin: 0 0 16px; padding: 0; list-style: none; }
+.rp-fixes li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid #EDEDEB; }
+.rp-fixes li:first-child { border-top: 0; }
+.rp-fixes .tx { display: grid; min-width: 0; color: #141311; text-decoration: none; }
+.rp-fixes .tx b { font-size: 14.5px; font-weight: 500; }
+.rp-fixes .tx code { font: 12.5px var(--mono); color: #6F6B63; }
+@media (max-width: 1180px) { .rp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .rp-grid { grid-template-columns: 1fr; } }
