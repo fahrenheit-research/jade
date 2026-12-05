@@ -63,7 +63,6 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
     <section className={`unlock ${compact ? "compact" : ""}`} aria-label="Unlock the full report">
       <div className="u-tex" aria-hidden />
       <div className="u-body">
-        <span className="eyebrow plain">Full report</span>
         <h2>Unlock the full report</h2>
         <p>All findings with fixes and patches, Jade model analysis in full, the cryptographic inventory and CBOM, the library upgrade path, the migration plan and the board and engineering PDFs.</p>
         <div className="u-actions">
@@ -77,7 +76,7 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
             <label className="xs muted" htmlFor="u-pin">Team unlock for this scan</label>
             <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
               <input id="u-pin" type="password" inputMode="numeric" autoComplete="off" placeholder="Team PIN" value={pin} onChange={(e) => setPin(e.target.value)} autoFocus />
-              <button className="btn dark" disabled={busy || !pin.trim()}>{busy ? "Unlocking" : "Unlock"}</button>
+              <button className="btn primary" disabled={busy || !pin.trim()}>{busy ? "Unlocking" : "Unlock"}</button>
               <button type="button" className="iconbtn" aria-label="Close team unlock" onClick={() => { setOpen(false); setErr(""); }}><Icon.close /></button>
             </div>
             {err && <p className="xs err-text">{err}</p>}
@@ -91,7 +90,7 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
 export function LockedPage({ section }: { section: string }) {
   const s = SECTIONS[section] || SECTIONS.findings;
   return (
-    <div className="page">
+    <div className="page fr">
       <div className="page-head">
         <div className="lead">
           <h2>{s.title}</h2>

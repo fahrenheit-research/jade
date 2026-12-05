@@ -81,7 +81,7 @@ export default function FreeOverview() {
             </div>
           )}
         </div>
-        <div className="card c5 cream">
+        <div className="card c5 soft">
           <div className="ttl"><h3>Scope</h3><span className="chip neutral">{s.website ? "Website" : s.repository ? "Repository" : s.import ? (s.import.kind === "cbom" ? "CBOM" : "SBOM") : s.source_type === "sample" || /\(sample\)/i.test(s.name) ? "Sample" : "Archive"}</span></div>
           <p className="small" style={{ color: "var(--carbon)" }}>{f.verdict}</p>
           <div className="sevbars" style={{ marginTop: 14 }}>

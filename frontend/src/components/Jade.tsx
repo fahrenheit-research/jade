@@ -186,7 +186,6 @@ export function Checkout({ onClose }: { onClose: () => void }) {
         ) : (
           <div className="co-grid">
             <div className="co-plan">
-              <span className="eyebrow plain">Plan</span>
               <h3>Jade Pro</h3>
               <p className="co-price"><b className="num">USD 49</b> <span className="xs muted">per month</span></p>
               <ul className="small">

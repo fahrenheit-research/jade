@@ -8,7 +8,7 @@ export default function Settings() {
   const [test, setTest] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <div className="page">
+    <div className="page fr">
       <div className="page-head">
         <div className="lead">
           <h1>Access and model</h1>
@@ -16,7 +16,7 @@ export default function Settings() {
         </div>
       </div>
       <div className="bento">
-        <div className="card c7 tex-asanoha">
+        <div className="card c7">
           <div className="ttl"><h3>Jade model</h3><span className={`chip ${info?.jade?.online ? "ok" : "amber"}`}><span className="dot" />{info?.jade?.online ? "Online" : "Offline"}</span></div>
           <dl className="kv">
             <dt>Model</dt><dd className="mono">Jade v1 (Fahrenheit Research)</dd>
@@ -25,11 +25,11 @@ export default function Settings() {
             <dt>When offline</dt><dd>Scans run with the rule checks only and say so clearly.</dd>
           </dl>
           <div className="row" style={{ marginTop: 16 }}>
-            <button className="btn dark" disabled={busy} onClick={async () => { setBusy(true); try { setTest(await api.post("/api/hosted/test-model")); refreshInfo(); } catch (e: any) { say(e.message); } finally { setBusy(false); } }}>{busy ? "Checking" : "Check the model"}</button>
+            <button className="btn primary" disabled={busy} onClick={async () => { setBusy(true); try { setTest(await api.post("/api/hosted/test-model")); refreshInfo(); } catch (e: any) { say(e.message); } finally { setBusy(false); } }}>{busy ? "Checking" : "Check the model"}</button>
             {test && (test.ok ? <span className="chip ok">{test.detail}</span> : <span className="chip blush" style={{ whiteSpace: "normal" }}>{test.detail}</span>)}
           </div>
         </div>
-        <div className="card c5 cream">
+        <div className="card c5 soft">
           <div className="ttl"><h3>Network guard</h3><span className={`chip ${info?.network.offline_mode ? "ok" : "neutral"}`}>{info?.network.offline_mode ? "On" : "Off"}</span></div>
           <p className="small">Outbound connections from the scanning process are refused unless they go to Jade's private model gateway, a validated scan target on port 443 or a validated repository archive host.</p>
           <dl className="kv" style={{ marginTop: 12 }}>

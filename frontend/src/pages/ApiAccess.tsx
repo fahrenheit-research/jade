@@ -83,10 +83,9 @@ export default function ApiAccess() {
   const keyTierBehind = cur && cur.tier !== tier;
 
   return (
-    <div className="page apiaccess">
+    <div className="page apiaccess fr">
       <div className="page-head">
         <div className="lead">
-          <span className="eyebrow">API access</span>
           <h1>Use Jade from your own code.</h1>
           <p className="sub">Create a personal API key to run Jade scans and ask Jade questions from your own servers and scripts. Every beta user can have one active key at a time.</p>
         </div>
@@ -121,17 +120,17 @@ export default function ApiAccess() {
             <div className="row" style={{ marginTop: 18, gap: 10, flexWrap: "wrap" }}>
               {!cur && <button className="btn primary" disabled={busy} onClick={create}>{busy ? "Creating" : "Create API key"}</button>}
               {cur && confirm === "" && <>
-                <button className="btn dark" disabled={busy} onClick={() => setConfirm("regen")}>Regenerate key</button>
+                <button className="btn primary" disabled={busy} onClick={() => setConfirm("regen")}>Regenerate key</button>
                 <button className="btn" disabled={busy} onClick={() => setConfirm("revoke")}>Revoke key</button>
               </>}
               {confirm === "regen" && <>
                 <span className="small">The current key stops working straight away.</span>
-                <button className="btn dark" disabled={busy} onClick={create}>{busy ? "Working" : "Yes, regenerate"}</button>
+                <button className="btn primary" disabled={busy} onClick={create}>{busy ? "Working" : "Yes, regenerate"}</button>
                 <button className="btn ghost" onClick={() => setConfirm("")}>Cancel</button>
               </>}
               {confirm === "revoke" && <>
                 <span className="small">Calls with this key will be refused.</span>
-                <button className="btn dark" disabled={busy} onClick={revoke}>{busy ? "Working" : "Yes, revoke"}</button>
+                <button className="btn primary" disabled={busy} onClick={revoke}>{busy ? "Working" : "Yes, revoke"}</button>
                 <button className="btn ghost" onClick={() => setConfirm("")}>Cancel</button>
               </>}
             </div>
@@ -139,7 +138,7 @@ export default function ApiAccess() {
           <p className="xs muted" style={{ marginTop: 14 }}>Keep the key on your server. Never place it in browser code, a mobile app or a public repository. Only the key id is remembered in this browser.</p>
         </div>
 
-        <div className="card c5 cream">
+        <div className="card c5 soft">
           <div className="ttl"><h3>Limits</h3></div>
           {st && (
             <table className="t apilim">

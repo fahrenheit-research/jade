@@ -11,14 +11,14 @@ export default function Reports() {
   };
   const accepted = bundle!.findings.filter((x) => x.status === "accepted" && x.data.patch);
   const cards: { k: string; title: string; body: string; icon: JSX.Element; action: () => Promise<string>; label: string; tone?: string }[] = [
-    { k: "board", title: "Board report", body: "Two pages for directors: the readiness grade, what it means, systems at risk and the four-phase plan.", icon: <Icon.doc />, action: () => report("board"), label: "Download PDF", tone: "cream tex-seigaiha" },
+    { k: "board", title: "Board report", body: "Two pages for directors: the readiness grade, what it means, systems at risk and the four-phase plan.", icon: <Icon.doc />, action: () => report("board"), label: "Download PDF" },
     { k: "eng", title: "Engineering report", body: "Every open finding with its location, explanation and suggested fix, grouped for the teams that will do the work.", icon: <Icon.doc />, action: () => report("engineering"), label: "Download PDF" },
-    { k: "cbom", title: "CycloneDX CBOM", body: "The cryptographic bill of materials as CycloneDX 1.6 JSON, ready for your software inventory tools.", icon: <Icon.cube />, action: cbom, label: "Download JSON", tone: "jade tex-dots" },
+    { k: "cbom", title: "CycloneDX CBOM", body: "The cryptographic bill of materials as CycloneDX 1.6 JSON, ready for your software inventory tools.", icon: <Icon.cube />, action: cbom, label: "Download JSON" },
     { k: "bundle", title: "Scan data", body: "The complete scan as JSON: findings, statuses, systems and plan. Keep it to reopen or compare later.", icon: <Icon.cube />, label: "Download JSON",
       action: async () => { const n = `jade-scan-${bundle!.scan.id}.json`; downloadText(JSON.stringify(lean(bundle!), null, 1), n, "application/json"); return n; } },
   ];
   return (
-    <div className="page">
+    <div className="page fr">
       <div className="page-head">
         <div className="lead">
           <h2>Reports</h2>
@@ -31,7 +31,7 @@ export default function Reports() {
             <div className="ic">{c.icon}</div>
             <h2>{c.title}</h2>
             <p className="muted">{c.body}</p>
-            <div><button className="btn dark" disabled={!!busy} onClick={() => run(c.k, c.action)}>{busy === c.k ? "Preparing" : c.label}</button></div>
+            <div><button className="btn primary" disabled={!!busy} onClick={() => run(c.k, c.action)}>{busy === c.k ? "Preparing" : c.label}</button></div>
           </div>
         ))}
         <div className="card c12">

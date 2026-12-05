@@ -175,7 +175,7 @@ function Detail({ x, onClose }: { x: Finding; onClose: () => void }) {
           <div style={{ display: "grid", gap: 8 }}>
             <label className="small" style={{ fontWeight: 700, color: "var(--carbon)" }}>{reasonFor === "dismissed" ? "Why dismiss this finding?" : "Why is this a false positive?"}</label>
             <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={reasonFor === "dismissed" ? "Accepted risk: internal only, retired next quarter" : "Test fixture, not used at runtime"} />
-            <div className="row"><button className="btn" onClick={() => setReasonFor(null)}>Cancel</button><button className="btn dark" disabled={!reason.trim()} onClick={() => { setStatus([x.id], reasonFor, reason.trim()); setReasonFor(null); setReason(""); }}>Save</button></div>
+            <div className="row"><button className="btn" onClick={() => setReasonFor(null)}>Cancel</button><button className="btn primary" disabled={!reason.trim()} onClick={() => { setStatus([x.id], reasonFor, reason.trim()); setReasonFor(null); setReason(""); }}>Save</button></div>
           </div>
         ) : (
           <div className="row">

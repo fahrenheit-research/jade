@@ -14,7 +14,7 @@ export default function Plan() {
   const by = plan?.generated_by || "";
   const byModel = !by.startsWith("Jade rules");
   return (
-    <div className="page">
+    <div className="page fr">
       <div className="page-head">
         <div className="lead">
           <h2>Migration plan</h2>
@@ -29,13 +29,12 @@ export default function Plan() {
               const n = ph.steps.reduce((a, s) => a + s.finding_count, 0);
               return (
                 <div key={ph.key} className="phase">
-                  <div className="head tex-seigaiha">
+                  <div className="head">
                     <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
                       <span className="no">{String(i + 1).padStart(2, "0")}</span>
                       <span className="chip neutral">{ph.window}</span>
                     </div>
                     <h2 style={{ marginTop: 10 }}>{ph.name}</h2>
-                    <div className="brush short" style={{ margin: "8px 0", opacity: .5 }} />
                     <p className="small" style={{ color: "var(--body)" }}>{ph.summary}</p>
                     <p className="mono xs muted" style={{ marginTop: 10 }}>{n} findings · {ph.steps.length} steps</p>
                     {(timelines?.by_phase[ph.key] || []).length > 0 && (

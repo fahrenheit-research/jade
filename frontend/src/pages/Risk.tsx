@@ -10,12 +10,12 @@ const EXPOSURE = [[25, "Internal"], [60, "Partner-facing"], [100, "Internet-faci
 export default function Risk() {
   const { bundle, derived, deriving, setSystem, setYears } = useJade();
   const [years, setY] = useState(String(bundle!.years_to_crqc || 10));
-  if (!derived) return <div className="page"><div className="empty">Working out the risk</div></div>;
+  if (!derived) return <div className="page fr"><div className="empty">Working out the risk</div></div>;
   const data = derived.risk;
   const r = data.readiness;
   const cols = "minmax(170px,1.6fr) repeat(4, minmax(92px,1fr)) minmax(80px,.8fr) 96px";
   return (
-    <div className="page">
+    <div className="page fr">
       <div className="page-head">
         <div className="lead">
           <h2>Risk</h2>
@@ -25,7 +25,7 @@ export default function Risk() {
       </div>
 
       <div className="bento" style={{ marginBottom: 18 }}>
-        <div className="card c4 cream tex-seigaiha">
+        <div className="card c4 fr-score">
           <div className="grade-card">
             <Seal grade={r.grade} size={96} />
             <div className="stat"><span className="v">{r.score}<sup>/100</sup></span><span className="k">Readiness score</span></div>

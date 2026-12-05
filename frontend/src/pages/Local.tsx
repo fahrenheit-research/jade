@@ -15,7 +15,7 @@ export default function Local() {
     try { await navigator.clipboard.writeText(t); setCopied(i); window.setTimeout(() => setCopied(-1), 1600); } catch { /* clipboard blocked */ }
   };
   return (
-    <div className="page local">
+    <div className="page local fr">
       <div className="page-head">
         <div className="lead">
           <h1>Run Jade locally</h1>
@@ -39,7 +39,7 @@ export default function Local() {
             <a className="btn ghost" href="/api/hosted/cli/README.md" download>README</a>
           </div>
         </div>
-        <div className="card c5 cream">
+        <div className="card c5 soft">
           <div className="ttl"><h3>What leaves your machine</h3></div>
           <div className="leaves">
             <div><span className="chip ok"><span className="dot" />Stays local</span><p className="small">Source code, configuration files, certificates and keys. Private keys are flagged by location and never read.</p></div>
