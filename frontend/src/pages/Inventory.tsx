@@ -26,20 +26,23 @@ export default function InventoryPage() {
   const name = bundle ? (bundle.site?.domain ?? bundle.repo?.name ?? bundle.project.name.replace(/ \((sample|SBOM import|CBOM import)\)$/, "")) : "";
   const qvN = inv.totals.quantum_vulnerable ?? 0;
   const nA = inv.totals.assets ?? 0;
-  const headline = !nA ? "No cryptographic assets found." : `${nA} cryptographic ${nA === 1 ? "asset" : "assets"}. ${qvN ? `${qvN} ${qvN === 1 ? "is" : "are"} quantum-vulnerable.` : "None are quantum-vulnerable."}`;
+  const headline = !nA ? "No cryptographic assets found." : `${nA} cryptographic ${nA === 1 ? "asset" : "assets"}.`;
+  const headline2 = !nA ? "" : qvN ? `${qvN} ${qvN === 1 ? "is" : "are"} quantum-vulnerable.` : "None are quantum-vulnerable.";
   const tabs: [string, string, number][] = [["assets", "Assets", inv.assets.length], ["certificates", "Certificates", inv.certificates.length], ["libraries", "Libraries", inv.libraries.length]];
   const needle = q.trim().toLowerCase();
   const assets = inv.assets.filter((a) => (qf === "all" || (qf === "qv") === !!a.quantum_vulnerable)
     && (!needle || [a.algorithm, a.name, a.library, a.protocol, a.asset_type, ...a.files].some((s) => s && String(s).toLowerCase().includes(needle))));
   return (
     <div className="page fr">
-      <section className="inv-hero">
-        <span className="ov-eb">{name} · Inventory · cryptographic bill of materials</span>
-        <h1>{headline}</h1>
-        <p className="inv-sub">Every cryptographic asset Jade found, grouped by algorithm, key size, library and protocol.</p>
-        <div className="ov-stats">
-          {stats.map(([k, v]) => <div key={k} className={k === "Quantum-vulnerable" && v ? "hl" : ""}><b>{v ?? 0}</b><span>{k}</span></div>)}
+      <section className="inv-hero split" aria-label={name ? `${name} inventory` : "Inventory"}>
+        <div className="inv-l">
+          <h1>{headline}{headline2 && <span className="soft"> {headline2}</span>}</h1>
+          <p className="inv-sub">Every cryptographic asset Jade found, grouped by algorithm, key size, library and protocol.</p>
+          <div className="ov-stats">
+            {stats.map(([k, v]) => <div key={k} className={k === "Quantum-vulnerable" && v ? "hl" : ""}><b>{v ?? 0}</b><span>{k}</span></div>)}
+          </div>
         </div>
+        <div className="inv-art" aria-hidden="true" />
       </section>
 
       <div className="inv-tabs" role="tablist" aria-label="Inventory">
