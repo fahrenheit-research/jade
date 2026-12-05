@@ -3235,3 +3235,7 @@ html.console .btn.u-pay.is-busy:disabled { background: #2A2C33 !important; color
 .rp-empty .rp-ic { width: 44px; height: 44px; }
 .set-danger .dk-ch-ic { background: #FBEDEA; color: #B23A26; }
 .lk-ic.pro { background: #E8F0EA; color: #1F5E3B; }
+
+/* locked page: a larger "Part of the full report" pill over the ghost table */
+.lk-over .dk-bdg { height: 36px; padding: 0 18px; gap: 8px; font-size: 14px; background: #fff; box-shadow: 0 0 0 1px #E2E1DC inset, 0 6px 16px -8px rgba(20, 19, 17, .18); }
+.lk-over .dk-bdg svg { width: 15px; height: 15px; }
