@@ -2043,3 +2043,50 @@ body { font-size: 16px; color: var(--body); }
 .start .sr-card .ic { width: 40px; height: 40px; border-radius: 11px; background: #EDF3EC; color: #1F5A37; }
 .start .sr-card .ic svg { width: 20px; height: 20px; }
 .start .recent-tbl th:nth-child(5), .start .recent-tbl td:nth-child(5) { padding-left: 48px; }
+
+/* Scan progress card */
+.start .scan-card { margin-top: 24px; padding: 28px 32px 22px; border: 1px solid #E6E5E2; border-radius: 20px; background: #fff; box-shadow: none; }
+.start .scan-card .sc-head { display: flex; align-items: center; gap: 18px; }
+.start .scan-card .av { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 999px; background: #F4F4F2; font-size: 15px; font-weight: 500; color: #4A4740; }
+.start .scan-card .sc-name { min-width: 0; flex: 1; }
+.start .scan-card .sc-state { display: inline-flex; align-items: center; gap: 10px; font: 500 11.5px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #716C62; }
+.start .scan-card .sc-state.err { color: #A3441D; }
+.start .scan-card .sc-state i { width: 6px; height: 6px; border-radius: 9px; background: #2C6C44; animation: sc-pulse 1.4s ease-in-out infinite; }
+@keyframes sc-pulse { 50% { opacity: .25; } }
+.start .scan-card h3 { margin: 4px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(26px, 2.6vw, 34px); font-weight: 300; line-height: 1.1; letter-spacing: -.03em; color: #141311; }
+.start .scan-card .sc-time { flex: none; text-align: right; }
+.start .scan-card .sc-time span { display: block; font: 500 11.5px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #716C62; }
+.start .scan-card .sc-time b { display: block; margin-top: 6px; font-size: 30px; font-weight: 300; line-height: 1; letter-spacing: -.02em; color: #141311; }
+.start .scan-card .inkprog { margin: 24px 0 0; height: 6px; border-radius: 999px; background: #F4F4F2; }
+.start .scan-card .sc-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 22px 0 0; padding: 0 0 20px; list-style: none; border-bottom: 1px solid #EDEDEB; }
+.start .scan-card .sc-steps li { position: relative; display: flex; align-items: flex-start; gap: 12px; padding-right: 16px; }
+.start .scan-card .sc-steps li:not(:last-child)::after { content: ""; position: absolute; top: 12px; left: calc(var(--lw, 0px) + 36px); right: 16px; height: 1px; background: #E6E5E2; }
+.start .scan-card .sc-steps li.st-done::after { background: #2C6C44; }
+.start .scan-card .sc-steps .dot { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; border: 1.5px solid #D6D5D1; background: #fff; color: #fff; }
+.start .scan-card .st-done .dot { border-color: #2C6C44; background: #2C6C44; }
+.start .scan-card .st-on .dot { border-color: #E6E5E2; border-top-color: #2C6C44; animation: sc-spin .9s linear infinite; }
+.start .scan-card .st-stop .dot { border-color: #A3441D; }
+.start .scan-card .st-skip .dot { border-style: dashed; border-color: #C9C6BF; }
+@keyframes sc-spin { to { transform: rotate(360deg); } }
+.start .scan-card .sc-steps .lb { position: relative; z-index: 1; display: grid; gap: 2px; padding-right: 12px; background: #fff; }
+.start .scan-card .sc-steps .lb b { font-size: 15px; font-weight: 500; color: #141311; white-space: nowrap; }
+.start .scan-card .st-wait .lb b, .start .scan-card .st-skip .lb b { font-weight: 400; color: #716C62; }
+.start .scan-card .sc-steps .lb small { font-size: 13px; color: #8C877C; }
+.start .scan-card .st-on .lb small { color: #2C6C44; }
+.start .scan-card .st-stop .lb small { color: #A3441D; }
+.start .scan-card .sc-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+.start .scan-card .sc-foot p { margin: 0; font-size: 14px; color: #716C62; }
+.start .scan-card .sc-count { font-size: 12.5px; color: #8C877C; }
+.start .scan-card .notice.err { margin-top: 16px; }
+.start .scan-card .logbox { margin-top: 12px; border: 0; }
+.start .scan-card .logbox summary { font-size: 14.5px; font-weight: 500; color: #141311; cursor: pointer; list-style: none; }
+.start .scan-card .logbox summary::-webkit-details-marker { display: none; }
+.start .scan-card .logbox summary::after { content: " +"; color: #8C877C; }
+.start .scan-card .logbox[open] summary::after { content: " −"; }
+@media (max-width: 820px) {
+  .start .scan-card { padding: 22px 18px 18px; }
+  .start .scan-card .sc-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 0; }
+  .start .scan-card .sc-steps li::after { display: none; }
+}
+.start .hero.dk.busy { min-height: 0; padding-bottom: 56px; }
+.start .scan-card .sc-time b { font-family: var(--sans); font-variant-numeric: tabular-nums; }

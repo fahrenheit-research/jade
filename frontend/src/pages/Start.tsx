@@ -171,7 +171,7 @@ export default function Start() {
 
   return (
     <div className="page start">
-      <section className={`hero dk ${over ? "over" : ""}`}
+      <section className={`hero dk ${over ? "over" : ""} ${showProgress ? "busy" : ""}`}
         onDragOver={(e) => { if (showProgress) return; e.preventDefault(); setOver(true); }}
         onDragLeave={(e) => { if (e.currentTarget === e.target) setOver(false); }}
         onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files?.[0] || null); }}>
@@ -235,34 +235,42 @@ export default function Start() {
       </section>
 
       {showProgress ? (
-        <section className="panel progress-panel" aria-live="polite">
-          <div className="ttl">
-            <h3>{scan.running ? "Scanning" : "Scan stopped"} <span className="muted" style={{ fontWeight: 600 }}>{scan.name}</span></h3>
-            <span className="num small muted">{fmt(scan.elapsed)}</span>
+        <section className="panel progress-panel scan-card" aria-live="polite">
+          <div className="sc-head">
+            <span className="av" aria-hidden>{initials(scanType(scan.name || "").name)}</span>
+            <div className="sc-name">
+              <span className={`sc-state ${scan.error ? "err" : ""}`}>{scan.running ? "Scanning" : scan.error ? "Scan stopped" : "Finishing"}{scan.running && <i aria-hidden />}</span>
+              <h3 title={scan.name}>{scanType(scan.name || "").name || "Your scan"}</h3>
+            </div>
+            <div className="sc-time"><span>Elapsed</span><b className="num">{fmt(scan.elapsed)}</b></div>
           </div>
           <InkProgress value={scan.running ? pct : scan.error ? pct : 100} busy={scan.running} />
-          <div className="stages">
+          <ol className="sc-steps">
             {stages.map(([label, ks], i) => {
-              const done = i < stageIdx || scan.phase === "done";
+              const skipped = ks.includes("model") && !scan.model;
+              const done = !skipped && (i < stageIdx || scan.phase === "done");
+              const on = !skipped && !done && i === stageIdx;
+              const state = skipped ? "skip" : done ? "done" : on ? (scan.error ? "stop" : "on") : "wait";
+              const note = { skip: "Skipped, model offline", done: "Done", on: "In progress", stop: "Stopped here", wait: "Waiting" }[state];
               return (
-                <div key={label} className={`stage ${done ? "done" : i === stageIdx ? "on" : ""}`}>
-                  <span className="b">{done && <Tick size={10} />}</span>{label}{ks.includes("model") && !scan.model ? <span className="muted"> (off)</span> : null}
-                </div>
+                <li key={label} className={`st-${state}`} aria-current={on ? "step" : undefined}>
+                  <span className="dot" aria-hidden>{state === "done" && <Tick size={11} />}</span>
+                  <span className="lb"><b>{label}</b><small>{note}</small></span>
+                </li>
               );
             })}
-          </div>
-          <div className="row small muted" style={{ justifyContent: "space-between" }}>
-            <span className="num">{scan.files_found} files · {scan.candidates} candidates · {scan.reviewed} reviewed</span>
-            <span>{info?.jade?.online ? "Rule checks, then Jade v1" : "Rule checks only (model offline)"}</span>
-          </div>
+          </ol>
           {scan.error && <div className="notice err">{scan.error}</div>}
+          <div className="sc-foot">
+            {scan.running ? <p>{scan.kind === "site" ? "A website takes ten to thirty seconds." : scan.kind === "git" ? "A small repository takes about half a minute; a very large one can take several minutes." : scan.kind === "bom" ? "A bill of materials takes a few seconds." : "A sample takes one to three minutes with the model review."} Keep this tab open.</p>
+              : <div><button className="btn" onClick={() => window.location.reload()}>Start again</button></div>}
+            {scan.kind !== "site" && scan.kind !== "bom" && <span className="num sc-count">{scan.files_found} files · {scan.candidates} candidates · {scan.reviewed} reviewed</span>}
+          </div>
           {scan.log.length > 0 && (
             <details className="logbox"><summary>Scan log</summary>
-              <div className="log">{scan.log.map((l, i) => <div key={i}><span className="tm">{String(Math.round(l.t)).padStart(3, " ")} s</span>{l.msg}</div>)}</div>
+              <div className="log">{scan.log.map((l, k) => <div key={k}><span className="tm">{String(Math.round(l.t)).padStart(3, " ")} s</span>{l.msg}</div>)}</div>
             </details>
           )}
-          {scan.running ? <p className="xs muted">Keep this tab open. {scan.kind === "site" ? "A website takes about ten to thirty seconds." : scan.kind === "git" ? "A small repository takes about half a minute; a very large one can take several minutes." : scan.kind === "bom" ? "A bill of materials takes a few seconds." : "A sample takes one to three minutes with the model review."}</p>
-            : <div><button className="btn" onClick={() => window.location.reload()}>Start again</button></div>}
         </section>
       ) : (
         <div className="start-main">
