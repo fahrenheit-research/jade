@@ -104,7 +104,7 @@ def _check(address) -> None:
     host = str(address[0])
     try:
         ip = ipaddress.ip_address(host.split("%")[0])
-        if ip.is_loopback:
+        if ip.is_loopback and __import__("os").environ.get("JADE_ALLOW_LOOPBACK") == "1":
             return
     except ValueError:
         pass

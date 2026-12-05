@@ -53,7 +53,8 @@ HOSTED_DEFAULT_MODEL = "accounts/fireworks/models/deepseek-v4p1-flash"
 
 def model_api_key() -> str | None:
     """Bearer token for the model endpoint. Read from the environment on every call and never stored or returned."""
-    return os.environ.get("JADE_MODEL_API_KEY") or os.environ.get("FIREWORKS_API_KEY") or None
+    # BETA: the console never calls a third-party model. Jade v1 runs through jadepass.py (JADE_API_BASE / JADE_API_KEY).
+    return None
 
 
 DEFAULT_SETTINGS = {
