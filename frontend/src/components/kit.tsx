@@ -48,6 +48,7 @@ export const I = {
   bulb: svg(<><path d="M9 17.5h6M10 21h4M12 3.5a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-.6c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5Z" /></>),
   db: svg(<><ellipse cx="12" cy="6" rx="7" ry="2.5" /><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5" /></>),
   board: svg(<><rect x="3.5" y="4.5" width="17" height="12" rx="1.5" /><path d="M8 20.5l4-4 4 4M8 12.5v-2M12 12.5V8.5M16 12.5v-3" /></>),
+  refresh: svg(<><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5" /></>, 16),
   filters: svg(<><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>, 15),
 };
 
