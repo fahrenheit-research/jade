@@ -13,7 +13,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jade import ctlogs, entitlement, gitrepo, hosted, hosted_v5, netguard, sbom, scanner
+from jade import ctlogs, db, entitlement, gitrepo, hosted, hosted_v5, netguard, sbom, scanner
 from jade.rules.base import Candidate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -546,6 +546,26 @@ def test_team_unlock_is_off_unless_its_own_pin_is_set(client, monkeypatch):
     monkeypatch.delenv("JADE_TEAM_UNLOCK_PIN", raising=False)
     sid = hosted.result_event(_site_bundle())["free"]["scan_id"]
     assert client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "123456"}).status_code == 503
+
+
+def test_the_hosted_deployment_cannot_serve_results_with_the_paywall_off(monkeypatch):
+    """Every entitlement check in the codebase keys off enforced(), so one missing environment
+    variable used to switch the whole paywall off at once, silently, and give the full report away.
+    In the hosted deployment the paywall holds whether or not the secret survived the last deploy."""
+    monkeypatch.delenv("JADE_UNLOCK_SECRET", raising=False)
+    monkeypatch.setattr(db, "HOSTED", True)
+    assert entitlement.enforced() is True
+    ev = hosted.result_event(_site_bundle())
+    assert "bundle" not in ev and ev["locked"] is True and ev["sealed"].startswith("js1.")
+
+
+def test_running_jade_yourself_without_the_secret_still_opens_everything(monkeypatch):
+    """The offline console is the product for people who run Jade on their own machine. The paywall
+    is a hosted-deployment concern and must not appear there."""
+    monkeypatch.delenv("JADE_UNLOCK_SECRET", raising=False)
+    monkeypatch.setattr(db, "HOSTED", False)
+    assert entitlement.enforced() is False
+    assert hosted.result_event(_site_bundle())["locked"] is False
 
 
 def test_dev_mode_full_endpoints_open(client):

@@ -17,8 +17,9 @@ that one, so reusing it would mean anyone who can run a scan could unlock its re
 Modes:
 - enforced (JADE_UNLOCK_SECRET is set): the server sends only the free view and the sealed blob until a valid token
   for that scan id is presented;
-- dev (JADE_UNLOCK_SECRET is unset): the access PIN cookie, which every hosted route already requires, unlocks
-  everything, so the existing console keeps working and the result event still carries the full bundle.
+- dev (JADE_UNLOCK_SECRET is unset *and* this is not the hosted deployment): the access PIN cookie, which every
+  hosted route already requires, unlocks everything, so running Jade on your own machine keeps working and the
+  result event still carries the full bundle.
 """
 from __future__ import annotations
 
@@ -30,6 +31,8 @@ import os
 import re
 import time
 import zlib
+
+from . import db
 
 SEAL_PREFIX = "js1"
 TOKEN_PREFIX = "ju1"
@@ -56,7 +59,15 @@ class EntitlementError(Exception):
 
 
 def enforced() -> bool:
-    return bool(os.environ.get("JADE_UNLOCK_SECRET"))
+    """Whether the full report is withheld until it is paid for.
+
+    Every entitlement check in the codebase keys off this one call, so a missing JADE_UNLOCK_SECRET
+    would otherwise turn the whole paywall off at once, silently, and give the full report away. The
+    hosted deployment therefore enforces regardless: without the secret the sealing key is derived
+    from the session secret instead, which still seals and still signs, so nothing leaks. Someone
+    running Jade on their own machine gets no paywall, which is the point of the offline product.
+    """
+    return db.HOSTED or bool(os.environ.get("JADE_UNLOCK_SECRET"))
 
 
 def team_unlock_pin() -> str | None:
