@@ -1762,3 +1762,71 @@ body { font-size: 16px; color: var(--body); }
   .inv-hero.split .ov-stats > div { padding-left: 16px; border-left: 1px solid #EDEDEB; }
   .inv-hero.split .ov-stats > div:nth-child(odd) { padding-left: 0; border-left: 0; }
 }
+
+/* Risk, R2: light display heading with a score card, Mosca timeline, FR heat map and ranked table */
+.risk2 .rk-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: end; margin: 8px 0 28px; }
+.risk2 .rk-head h1 { margin: 0; font-size: clamp(36px, 3.4vw, 48px); font-weight: 300; line-height: 1.05; letter-spacing: -.035em; color: #141311; }
+.risk2 .rk-head > div:first-child p { margin: 8px 0 0; max-width: 720px; font-size: 16px; line-height: 1.5; color: #8C877C; }
+.risk2 .rk-score { display: flex; align-items: center; gap: 16px; max-width: 400px; padding: 16px 20px 16px 16px; border: 1px solid #E6E5E2; border-radius: 20px; background: #fff; }
+.risk2 .rk-score b { display: block; font-size: 36px; font-weight: 300; line-height: 1; letter-spacing: -.04em; color: #141311; }
+.risk2 .rk-score b sup { font-size: 14px; letter-spacing: 0; color: #8C877C; margin-left: 2px; }
+.risk2 .rk-score span { display: block; margin-top: 4px; font-size: 13px; color: #8C877C; }
+.risk2 .rk-score p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: #8C877C; }
+
+.risk2 .rk-mosca { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 40px; padding: 32px; margin-bottom: 36px; border: 1px solid #E6E5E2; border-radius: 20px; background: #fff; }
+.risk2 .rk-ml { display: grid; gap: 16px; align-content: start; }
+.risk2 .rk-ml h2, .risk2 .rk-h2 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -.02em; color: #141311; }
+.risk2 .rk-ml p { margin: 0; font-size: 14px; line-height: 1.6; color: #4A4740; }
+.risk2 .rk-yrs { display: grid; gap: 10px; }
+.risk2 .rk-yrs label { font-size: 13.5px; font-weight: 500; color: #141311; }
+.risk2 .rk-step { display: inline-flex; align-items: center; width: max-content; height: 40px; border: 1px solid #E6E5E2; border-radius: 999px; background: #fff; overflow: hidden; }
+.risk2 .rk-step button { width: 40px; height: 38px; border: 0; background: none; font: 400 18px var(--sans); color: #4A4740; cursor: pointer; }
+.risk2 .rk-step button:hover:not(:disabled) { background: #F4F4F2; color: #141311; }
+.risk2 .rk-step button:disabled { color: #C9C6BF; cursor: default; }
+.risk2 .rk-step input { width: 48px; height: 38px; border: 0; padding: 0; text-align: center; font-size: 15px; font-weight: 500; color: #141311; background: none; box-shadow: none; -moz-appearance: textfield; }
+.risk2 .rk-step input::-webkit-inner-spin-button, .risk2 .rk-step input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+.risk2 .rk-tl-wrap { padding-top: 40px; min-width: 0; }
+.risk2 .rk-tl { --l: 130px; --r: 76px; --g: 16px; position: relative; display: grid; grid-template-columns: var(--l) minmax(0, 1fr) var(--r); gap: 14px var(--g); align-items: center; }
+.risk2 .rk-row { display: contents; }
+.risk2 .rk-ax { position: relative; height: 18px; border-bottom: 1px solid #E6E5E2; }
+.risk2 .rk-ax span { position: absolute; bottom: 4px; transform: translateX(-50%); font: 11.5px var(--mono); color: #8C877C; }
+.risk2 .rk-ax span:first-child { transform: none; }
+.risk2 .rk-n { font: 13px var(--mono); color: #141311; overflow-wrap: anywhere; }
+.risk2 .rk-bar { position: relative; height: 30px; border-radius: 999px; background: #FAFBF8; box-shadow: inset 0 0 0 1px #EDEDEB; }
+.risk2 .rk-bar i { position: absolute; top: 4px; bottom: 4px; border-radius: 999px; }
+.risk2 .rk-bar i.lf { left: 0; background: #9DC3A8; }
+.risk2 .rk-bar i.mg { background: #E7B9A2; }
+.risk2 .rk-bar .tt { position: absolute; top: 50%; transform: translateY(-50%); padding: 0 4px; border-radius: 6px; background: rgba(250, 251, 248, .9); font: 12px var(--mono); color: #5C5850; white-space: nowrap; }
+.risk2 .rk-crq { position: absolute; top: 18px; bottom: -6px; width: 0; border-left: 1.5px dashed #141311; pointer-events: none;
+  left: calc(var(--l) + var(--g) + (100% - var(--l) - var(--r) - 2 * var(--g)) * var(--crqc)); }
+.risk2 .rk-crq span { position: absolute; top: -40px; left: 0; transform: translateX(-50%); white-space: nowrap; padding: 2px 10px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #E6E5E2; font-size: 12px; font-weight: 500; color: #141311; }
+.risk2 .rk-key { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 24px; font-size: 12.5px; color: #8C877C; }
+.risk2 .rk-key span { display: inline-flex; align-items: center; gap: 8px; }
+.risk2 .rk-key i { width: 18px; height: 8px; border-radius: 9px; }
+.risk2 .rk-key i.lf { background: #9DC3A8; } .risk2 .rk-key i.mg { background: #E7B9A2; }
+.risk2 .rk-key i.dash { height: 0; border-top: 1.5px dashed #141311; border-radius: 0; }
+
+.risk2 .rk-h2 { margin: 0 0 14px; }
+.risk2 .heat .cell { border-radius: 12px; min-height: 46px; }
+.risk2 .heat .cell input, .risk2 .heat .cell select { height: 32px; border-radius: 999px; background-color: rgba(255, 255, 255, .75); }
+.risk2 .rk-sc { display: inline-grid; place-items: center; min-width: 36px; height: 26px; padding: 0 8px; border-radius: 8px; font: 500 13px var(--mono); color: #141311; }
+.risk2 .rk-hb { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.risk2 .rk-hb i { position: relative; width: 44px; height: 5px; border-radius: 9px; background: #EDEDEB; overflow: hidden; }
+.risk2 .rk-hb i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: 9px; background: #B5562F; }
+.risk2 .rk-foot { margin: 12px 0 0; font-size: 12.5px; color: #8C877C; }
+
+@media (max-width: 1100px) {
+  .risk2 .rk-mosca { grid-template-columns: 1fr; gap: 28px; }
+}
+@media (max-width: 820px) {
+  .risk2 .rk-head { grid-template-columns: 1fr; align-items: start; }
+  .risk2 .rk-mosca { padding: 22px 18px; }
+  .risk2 .rk-tl { --l: 92px; --r: 64px; --g: 10px; }
+  .risk2 .rk-bar .tt { display: none; }
+}
+/* the FR background shorthand above wiped the select chevron on every fr page; put it back */
+.fr select { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%238C877C' fill='none' stroke-width='1.4'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 30px; }
+.fr .heat .cell select { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%238C877C' fill='none' stroke-width='1.4'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; }
+.risk2 .heat .cell select { text-align: center; text-align-last: center; padding-left: 24px; }
+.risk2 .heat .cell > span { font-family: var(--sans); font-size: 11.5px; }

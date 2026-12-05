@@ -10,42 +10,81 @@ const EXPOSURE = [[25, "Internal"], [60, "Partner-facing"], [100, "Internet-faci
 export default function Risk() {
   const { bundle, derived, deriving, setSystem, setYears } = useJade();
   const [years, setY] = useState(String(bundle!.years_to_crqc || 10));
+  useEffect(() => setY(String(bundle!.years_to_crqc || 10)), [bundle!.years_to_crqc]);
   if (!derived) return <div className="page fr"><div className="empty">Working out the risk</div></div>;
   const data = derived.risk;
   const r = data.readiness;
   const cols = "minmax(170px,1.6fr) repeat(4, minmax(92px,1fr)) minmax(80px,.8fr) 96px";
+  const crqc = bundle!.years_to_crqc || 10;
+  const atRisk = data.systems.filter((s) => s.mosca_at_risk).length;
+  const longest = Math.max(crqc, ...data.systems.map((s) => s.lifetime_years + s.migration_years));
+  const scale = Math.max(20, Math.ceil((longest * 1.15) / 5) * 5);
+  const step = scale <= 20 ? 5 : scale <= 50 ? 10 : 20;
+  const ticks = Array.from({ length: Math.floor(scale / step) + 1 }, (_, i) => i * step);
+  // the sum label sits after the bar, or after the dashed line when the bar stops short of it, so the two never collide
+  const crqcPct = (crqc / scale) * 100;
+  const labelAt = (end: number) => {
+    const at = end < crqcPct ? crqcPct : end;
+    return at > 70 && end > crqcPct ? { right: `calc(${100 - Math.min(end, 100)}% + 10px)` } : { left: `calc(${at}% + 10px)` };
+  };
+  const commit = (n: number) => { if (n >= 1 && n <= 40) { setY(String(n)); if (n !== bundle!.years_to_crqc) setYears(n); } else setY(String(crqc)); };
   return (
-    <div className="page fr">
-      <div className="page-head">
-        <div className="lead">
-          <h2>Risk</h2>
-          <p className="sub">Harvest-now-decrypt-later exposure, data lifetime, internet exposure and effort to change, per system.</p>
+    <div className="page fr risk2">
+      <div className="rk-head">
+        <div>
+          <h1>Risk</h1>
+          <p>Harvest-now-decrypt-later exposure, data lifetime, internet exposure and effort to change, per system.</p>
+          {deriving && <span className="chip amber" style={{ marginTop: 12 }}><span className="dot" />Updating</span>}
         </div>
-        {deriving && <span className="chip amber"><span className="dot" />Updating</span>}
-      </div>
-
-      <div className="bento" style={{ marginBottom: 18 }}>
-        <div className="card c4 fr-score">
-          <div className="grade-card">
-            <Seal grade={r.grade} size={96} />
-            <div className="stat"><span className="v">{r.score}<sup>/100</sup></span><span className="k">Readiness score</span></div>
-          </div>
-          <p className="xs muted" style={{ marginTop: 14 }}>Readiness assessment and guidance only. The score falls with each open finding, weighted by severity; post-quantum assets add credit.</p>
-        </div>
-        <div className="card c8">
-          <div className="ttl"><h3>Mosca's inequality</h3>
-            <span className="row" style={{ gap: 6 }}><span className="chip blush">{data.systems.filter((s) => s.mosca_at_risk).length} systems at risk</span><span className="chip qv">{r.quantum_vulnerable} quantum-vulnerable</span></span>
-          </div>
-          <p className="small">A system is at risk now if the years its data must stay secret, plus the years needed to migrate, exceed the years until a cryptographically relevant quantum computer exists. Edit data lifetime and exposure per system below; the scores update straight away.</p>
-          <div className="row" style={{ marginTop: 14 }}>
-            <label className="small" style={{ fontWeight: 700, color: "var(--carbon)" }} htmlFor="crqc">Years to a cryptographically relevant quantum computer</label>
-            <input id="crqc" type="number" min={1} max={40} value={years} style={{ width: 84 }} className="mono"
-              onChange={(e) => setY(e.target.value)} onBlur={() => { const n = Number(years); if (n >= 1 && n <= 40 && n !== bundle!.years_to_crqc) setYears(n); }} />
+        <div className="rk-score">
+          <Seal grade={r.grade} size={64} />
+          <div>
+            <b>{r.score}<sup>/100</sup></b><span>Readiness score</span>
+            <p>Readiness assessment and guidance only. The score falls with each open finding, weighted by severity; post-quantum assets add credit.</p>
           </div>
         </div>
       </div>
 
-      <h2 style={{ margin: "6px 0 12px" }}>Heat map by system</h2>
+      <section className="rk-mosca">
+        <div className="rk-ml">
+          <h2>Mosca's inequality</h2>
+          <span className="row" style={{ gap: 6, flexWrap: "wrap" }}><span className={`chip ${atRisk ? "qv" : "ok"}`}>{atRisk} {atRisk === 1 ? "system" : "systems"} at risk</span><span className="chip qv">{r.quantum_vulnerable} quantum-vulnerable</span></span>
+          <p>A system is at risk now if the years its data must stay secret, plus the years needed to migrate, exceed the years until a cryptographically relevant quantum computer exists. Edit data lifetime and exposure per system below; the scores update straight away.</p>
+          <div className="rk-yrs">
+            <label htmlFor="crqc">Years to a cryptographically relevant quantum computer</label>
+            <span className="rk-step">
+              <button type="button" aria-label="One year fewer" disabled={crqc <= 1} onClick={() => commit(crqc - 1)}>−</button>
+              <input id="crqc" type="number" min={1} max={40} value={years} className="mono"
+                onChange={(e) => setY(e.target.value)} onBlur={() => commit(Number(years))} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+              <button type="button" aria-label="One year more" disabled={crqc >= 40} onClick={() => commit(crqc + 1)}>+</button>
+            </span>
+          </div>
+        </div>
+        <div className="rk-tl-wrap">
+          <div className="rk-tl" style={{ ["--crqc" as any]: crqc / scale }}>
+            <div /><div className="rk-ax">{ticks.map((y) => <span key={y} style={{ left: `${(y / scale) * 100}%` }}>{y}</span>)}</div><div />
+            {data.systems.map((s) => {
+              const a = (Math.max(0, s.lifetime_years) / scale) * 100, b = (Math.max(0, s.migration_years) / scale) * 100;
+              const total = +(s.lifetime_years + s.migration_years).toFixed(1);
+              return (
+                <div className="rk-row" key={s.name}>
+                  <div className="rk-n">{s.name}</div>
+                  <div className="rk-bar" role="img" aria-label={`${s.name}: ${s.lifetime_years} years secret plus ${s.migration_years} years to migrate is ${total} years`}>
+                    <i className="lf" style={{ width: `${Math.min(a, 100)}%` }} />
+                    <i className="mg" style={{ left: `${Math.min(a, 100)}%`, width: `${Math.min(b, 100 - Math.min(a, 100))}%` }} />
+                    <span className="tt" style={labelAt(a + b)}>{+s.lifetime_years.toFixed(1)} + {+s.migration_years.toFixed(1)} = {total} years</span>
+                  </div>
+                  <div>{s.mosca_at_risk ? <span className="chip qv">At risk</span> : <span className="chip ok">Clear</span>}</div>
+                </div>
+              );
+            })}
+            <div className="rk-crq"><span>Quantum computer in {crqc} {crqc === 1 ? "year" : "years"}</span></div>
+          </div>
+          <div className="rk-key"><span><i className="lf" />Data must stay secret</span><span><i className="mg" />Years to migrate</span><span><i className="dash" />Years to a cryptographically relevant quantum computer</span></div>
+        </div>
+      </section>
+
+      <h2 className="rk-h2">Heat map by system</h2>
       <div className="card" style={{ marginBottom: 22, overflowX: "auto" }}>
         <div className="heat" style={{ gridTemplateColumns: cols }}>
           <div className="h">System</div><div className="h">HNDL</div><div className="h">Data lifetime</div><div className="h">Exposure</div><div className="h">Effort</div>
@@ -57,25 +96,26 @@ export default function Risk() {
         </div>
       </div>
 
-      <h2 style={{ margin: "6px 0 12px" }}>Ranked findings</h2>
+      <h2 className="rk-h2">Ranked findings</h2>
       <div className="tablewrap">
         <table className="t">
-          <thead><tr><th className="r">#</th><th className="r">Score</th><th>Finding</th><th className="hide-sm">System</th><th className="hide-sm">Algorithm</th><th className="r hide-sm">HNDL</th><th>Severity</th></tr></thead>
+          <thead><tr><th className="r">#</th><th className="r">Score</th><th>Finding</th><th className="hide-sm">System</th><th className="hide-sm">Algorithm</th><th className="hide-sm">HNDL</th><th>Severity</th></tr></thead>
           <tbody>
             {data.ranked.slice(0, 40).map((x, i) => (
               <tr key={x.id}>
                 <td className="r num muted">{i + 1}</td>
-                <td className="r"><span className="num" style={{ background: heat(x.score), padding: "2px 8px", borderRadius: 8, color: "var(--carbon)" }}>{x.score}</span></td>
+                <td className="r"><span className="rk-sc" style={{ background: heat(x.score) }}>{x.score}</span></td>
                 <td><Link to={`/findings/${x.id}`} className="t1" style={{ textDecoration: "none" }}>{x.title}</Link><div className="t2">{x.file}:{x.line}</div></td>
                 <td className="mono xs hide-sm">{x.system}</td>
                 <td className="small hide-sm">{x.algorithm}</td>
-                <td className="r num hide-sm">{x.hndl_risk}</td>
+                <td className="hide-sm"><span className="rk-hb">{x.hndl_risk}<i style={{ ["--w" as any]: `${Math.min(100, Math.max(0, x.hndl_risk))}%` }} /></span></td>
                 <td><Sev s={x.severity} /></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {data.ranked.length > 40 && <p className="rk-foot">Showing the top 40 of {data.ranked.length} open findings, highest risk first.</p>}
     </div>
   );
 }
@@ -99,7 +139,7 @@ function Row({ s, onSave }: { s: Sys; onSave: (name: string, patch: Record<strin
       </div>
       <div className="cell" style={{ background: heat(s.effort) }}>{s.effort}<span className="xs muted" style={{ fontWeight: 400 }}>{s.migration_years} years</span></div>
       <div className="cell" style={{ background: heat(s.overall), fontWeight: 600 }}>{s.overall}</div>
-      <div className="cell" style={{ background: s.mosca_at_risk ? "#FBE7E4" : "#E6F0E5", color: s.mosca_at_risk ? "#B5402F" : "#2C6C44", fontFamily: "var(--sans)", fontSize: 12, fontWeight: 700 }}>
+      <div className="cell" style={{ background: s.mosca_at_risk ? "#F7ECE6" : "#EDF3EC", color: s.mosca_at_risk ? "#A3441D" : "#2C6C44", fontFamily: "var(--sans)", fontSize: 12, fontWeight: 700 }}>
         {s.mosca_at_risk ? "At risk" : "Clear"}
       </div>
     </>
