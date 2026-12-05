@@ -3066,3 +3066,7 @@ html .lock2 .btn.lk-go:disabled { color: #fff !important; }
   .lock2 .l .mid { margin: 20px 0 auto; }
   .lk-foot { margin-top: 32px; }
 }
+@media (max-width: 600px) {
+  .dk-head-id p { column-gap: 12px; row-gap: 2px; }
+  .dk-head-id p > span + span::before { content: none; }
+}
