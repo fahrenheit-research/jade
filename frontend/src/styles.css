@@ -2962,3 +2962,35 @@ body { font-size: 16px; color: var(--body); }
   .api-qs .dk-ch-r { width: 100%; overflow-x: auto; }
 }
 @media (max-width: 600px) { .api-ep .dk-ch-r .hide-sm { display: none; } }
+
+/* ================================================================ settings */
+.set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.set-card { display: flex; flex-direction: column; }
+.set-card > .dk-kv { flex: 1; align-content: start; }
+.set2 .dk-kv.lg > div { padding: 9px 0; }
+.set2 .dk-kv.lg dt { min-width: 0; }
+.set2 .dk-kv.lg dd { max-width: 58%; }
+.set2 .dk-kv dd code { font: 13px var(--mono); }
+.set-foot { align-items: center; justify-content: space-between; }
+.set-foot .btn { flex: none; }
+.set-test { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13.5px; }
+.set-test svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+.set-test.ok { background: #EEF5F0; color: #1F5E3B; }
+.set-test.bad { background: #FBEDEA; color: #9A2F1E; }
+.set-danger .dk-ch-ic { color: #B23A26; }
+.set-dz { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.set-dz b { font-weight: 500; font-size: 14.5px; color: #141311; }
+.set-dz p { margin: 2px 0 0; font-size: 13.5px; color: #6F6B63; }
+.console .btn.danger { flex: none; color: #B23A26; border-color: #E9CFC8; background: #fff; }
+.console .btn.danger:hover { background: #FBEDEA; border-color: #DDB3A8; }
+@media (max-width: 1000px) { .set-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .set-dz, .set-foot { flex-direction: column; align-items: stretch; }
+  .set2 .dk-kv.lg dd { max-width: 50%; }
+}
+.set2 .dk-kv.lg dt { flex: 1 1 0; }
+.set2 .dk-kv.lg dd { flex: 0 1 auto; }
+html.console .page .btn.danger { color: #B23A26; border-color: #E9CFC8; }
+html.console .page .btn.danger:hover { background: #FBEDEA; border-color: #DDB3A8; color: #9A2F1E; }
+html.console .page .btn.danger { color: #B23A26 !important; box-shadow: 0 0 0 1px #E9CFC8 inset !important; }
+html.console .page .btn.danger:hover { background: #FBEDEA !important; }
