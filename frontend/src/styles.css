@@ -2027,3 +2027,12 @@ body { font-size: 16px; color: var(--body); }
   .start .sr-head { flex-wrap: wrap; gap: 4px 16px; }
   .start .sr-head h2 { white-space: nowrap; }
 }
+/* sample cards, compact */
+.start .sr-card { padding: 16px 18px 0; border-radius: 16px; }
+.start .sr-card .ic { width: 34px; height: 34px; border-radius: 10px; }
+.start .sr-card .ic svg { width: 16px; height: 16px; }
+.start .sr-card .cat { font-size: 11px; }
+.start .sr-card h3 { margin: 12px 0 0; font-size: 19px; }
+.start .sr-card p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
+.start .sr-card .run { margin-top: 12px; padding: 11px 0 12px; font-size: 14.5px; }
+.start .sr-card .run svg { width: 16px; height: 16px; }
