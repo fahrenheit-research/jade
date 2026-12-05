@@ -3070,3 +3070,12 @@ html .lock2 .btn.lk-go:disabled { color: #fff !important; }
   .dk-head-id p { column-gap: 12px; row-gap: 2px; }
   .dk-head-id p > span + span::before { content: none; }
 }
+
+/* ================================================================ one shape: every badge, tag and chip is a full pill; small markers are circles */
+.dk-bdg { border-radius: 999px; padding: 0 10px; }
+.dk-bdg.b-outline, .dk-bdg[class*="b-outline"] { padding: 0 10px; }
+.rp-tags span { border-radius: 999px; padding: 3px 10px; }
+.api-m { border-radius: 999px; min-width: 52px; padding: 3px 10px; }
+.chip, .fr .chip, .jade-card .chip, .co .chip { border-radius: 999px; }
+.dk-rows .n, .pl-no, .pl-steps2 .n, .lc-copy { border-radius: 50%; }
+.pl-no.lg { border-radius: 50%; }
