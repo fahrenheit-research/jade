@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Lockup } from "./components/brand";
 import { Icon } from "./components/ui";
-import { PageHead, Sidebar } from "./components/Shell";
+import { Sidebar } from "./components/Shell";
 import Findings from "./pages/Findings";
 import InventoryPage from "./pages/Inventory";
 import Lock from "./pages/Lock";
@@ -36,9 +36,6 @@ function Top() {
     </header>
   );
 }
-
-/** Results pages that carry the page head (grade, name, card download and Reports). */
-const STRIP = ["overview", "findings", "inventory", "risk", "plan", "reports"];
 
 
 export default function App() {
@@ -85,7 +82,6 @@ export default function App() {
       <Sidebar />
       <div className="shell-main">
         <div className="view" key={section}>
-          {STRIP.includes(section) && <PageHead />}
           {routes}
         </div>
         <footer className="shell-foot">Jade gives readiness assessment and guidance only. Fahrenheit Research.</footer>

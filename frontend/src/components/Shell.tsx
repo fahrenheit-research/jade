@@ -4,6 +4,7 @@ import { Lockup, tone } from "./brand";
 import { DownloadCardButton } from "./ReadinessCard";
 import { cardFor, initials, scanId } from "./scanId";
 import { Icon } from "./ui";
+import { PageTitle } from "./kit";
 import { useJade } from "../store";
 
 const svg = (body: ReactNode) => () => (
@@ -67,25 +68,19 @@ export function Sidebar() {
   );
 }
 
-const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+export const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-/** Identity row at the top of each results page: grade tile, name, kind, date and size, with the card download and Reports. */
-export function PageHead() {
+/** Identity row at the top of the overview: grade tile, name, kind, date and size, with the card download and Reports. */
+export function PageHead({ extra, reports = true }: { extra?: ReactNode; reports?: boolean }) {
   const { bundle, derived, rec } = useJade();
   const id = scanId(bundle, derived, rec);
   if (!id) return null;
-  const t = id.grade ? tone(id.grade) : null;
   return (
-    <header className="phead">
-      <span className={`phead-grade ${id.grade ? "" : "skel"}`} style={t ? { color: t.ink, background: t.tint, borderColor: t.ink + "33" } : undefined} aria-label={id.grade ? `Grade ${id.grade}` : "Grading"}>{id.grade || ""}</span>
-      <div className="phead-id">
-        <h1 title={id.name}>{id.name}</h1>
-        <p>{[id.kind, id.date ? fmtDate(id.date) : "", id.size].filter(Boolean).join(" · ")}</p>
-      </div>
-      <div className="phead-act">
+    <PageTitle grade={id.grade} title={id.name}
+      sub={[id.kind, id.date ? fmtDate(id.date) : "", bundle?.site ? id.size : id.size ? `${id.size} read` : "", extra]}
+      actions={<>
         {bundle && id.grade && id.score != null && <DownloadCardButton data={cardFor(bundle, id.grade, id.score)} className="btn" label="Download card" />}
-        <Link to="/reports" className="btn dark">Reports</Link>
-      </div>
-    </header>
+        {reports && <Link to="/reports" className="btn dark">Reports</Link>}
+      </>} />
   );
 }
