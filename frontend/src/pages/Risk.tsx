@@ -5,15 +5,33 @@ import { Seal } from "../components/brand";
 import { heat, Sev } from "../components/ui";
 import { useJade } from "../store";
 
+const PER_PAGE = 10;
+
+// first, last and the pages around the current one; -1 marks a gap
+function pageList(cur: number, n: number): number[] {
+  if (n <= 7) return Array.from({ length: n }, (_, i) => i);
+  const keep = new Set([0, n - 1, cur - 1, cur, cur + 1].filter((x) => x >= 0 && x < n));
+  if (cur <= 2) [1, 2, 3].forEach((x) => keep.add(x));
+  if (cur >= n - 3) [n - 4, n - 3, n - 2].forEach((x) => keep.add(x));
+  const out: number[] = [];
+  [...keep].sort((a, b) => a - b).forEach((x, i, a) => { if (i && x - a[i - 1] > 1) out.push(-1); out.push(x); });
+  return out;
+}
+
 const EXPOSURE = [[25, "Internal"], [60, "Partner-facing"], [100, "Internet-facing"]] as const;
 
 export default function Risk() {
   const { bundle, derived, deriving, setSystem, setYears } = useJade();
   const [years, setY] = useState(String(bundle!.years_to_crqc || 10));
+  const [rp, setRp] = useState(0);
   useEffect(() => setY(String(bundle!.years_to_crqc || 10)), [bundle!.years_to_crqc]);
   if (!derived) return <div className="page fr"><div className="empty">Working out the risk</div></div>;
   const data = derived.risk;
   const r = data.readiness;
+  const total = data.ranked.length;
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const pg = Math.min(rp, pages - 1);
+  const shown = data.ranked.slice(pg * PER_PAGE, pg * PER_PAGE + PER_PAGE);
   const cols = "minmax(170px,1.6fr) repeat(4, minmax(92px,1fr)) minmax(80px,.8fr) 96px";
   const crqc = bundle!.years_to_crqc || 10;
   const atRisk = data.systems.filter((s) => s.mosca_at_risk).length;
@@ -101,9 +119,9 @@ export default function Risk() {
         <table className="t">
           <thead><tr><th className="r">#</th><th className="r">Score</th><th>Finding</th><th className="hide-sm">System</th><th className="hide-sm">Algorithm</th><th className="hide-sm">HNDL</th><th>Severity</th></tr></thead>
           <tbody>
-            {data.ranked.slice(0, 40).map((x, i) => (
+            {shown.map((x, i) => (
               <tr key={x.id}>
-                <td className="r num muted">{i + 1}</td>
+                <td className="r num muted">{pg * PER_PAGE + i + 1}</td>
                 <td className="r"><span className="rk-sc" style={{ background: heat(x.score) }}>{x.score}</span></td>
                 <td><Link to={`/findings/${x.id}`} className="t1" style={{ textDecoration: "none" }}>{x.title}</Link><div className="t2">{x.file}:{x.line}</div></td>
                 <td className="mono xs hide-sm">{x.system}</td>
@@ -115,7 +133,20 @@ export default function Risk() {
           </tbody>
         </table>
       </div>
-      {data.ranked.length > 40 && <p className="rk-foot">Showing the top 40 of {data.ranked.length} open findings, highest risk first.</p>}
+      {total > 0 && (
+        <div className="rk-pager">
+          <span>Showing {pg * PER_PAGE + 1}–{Math.min(total, (pg + 1) * PER_PAGE)} of {total} open {total === 1 ? "finding" : "findings"}, highest risk first</span>
+          {pages > 1 && (
+            <nav className="pg" aria-label="Ranked findings pages">
+              <button aria-label="Previous page" disabled={pg === 0} onClick={() => setRp(pg - 1)}>‹</button>
+              {pageList(pg, pages).map((n, i) => n < 0
+                ? <span key={`gap${i}`} className="gap">…</span>
+                : <button key={n} className={n === pg ? "on" : ""} aria-current={n === pg ? "page" : undefined} onClick={() => setRp(n)}>{n + 1}</button>)}
+              <button aria-label="Next page" disabled={pg >= pages - 1} onClick={() => setRp(pg + 1)}>›</button>
+            </nav>
+          )}
+        </div>
+      )}
     </div>
   );
 }
