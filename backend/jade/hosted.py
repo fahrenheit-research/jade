@@ -128,6 +128,7 @@ LIMITS = {
     "site": (int(os.environ.get("JADE_SITE_LIMIT_PER_HOUR", "20")), 3600),
     "repo": (int(os.environ.get("JADE_REPO_LIMIT_PER_HOUR", "10")), 3600),
     "access": (int(os.environ.get("JADE_ACCESS_LIMIT_PER_HOUR", "5")), 3600),
+    "checkout": (int(os.environ.get("JADE_CHECKOUT_LIMIT_PER_HOUR", "20")), 3600),
 }
 
 

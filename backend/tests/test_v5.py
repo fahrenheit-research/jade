@@ -499,6 +499,7 @@ def test_free_view_shape():
 def test_enforced_mode_withholds_full_data(client, monkeypatch):
     monkeypatch.setenv("JADE_UNLOCK_SECRET", "s3cret")
     monkeypatch.setenv("JADE_ACCESS_PIN", "123456")
+    monkeypatch.setenv("JADE_TEAM_UNLOCK_PIN", "venus-884")
     ev = hosted.result_event(_site_bundle())
     assert "bundle" not in ev and ev["locked"] is True and ev["sealed"].startswith("js1.")
     sid = ev["free"]["scan_id"]
@@ -507,7 +508,7 @@ def test_enforced_mode_withholds_full_data(client, monkeypatch):
     assert client.post("/api/hosted/full/cbom", json={"sealed": ev["sealed"]}).status_code == 402
     # admin mint needs the PIN
     assert client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "000000"}).status_code == 401
-    tok = client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "123456"}).json()["token"]
+    tok = client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "venus-884"}).json()["token"]
     full = client.post("/api/hosted/full", json={"sealed": ev["sealed"], "unlock_token": tok})
     assert full.status_code == 200 and full.json()["bundle"]["scan"]["id"] == sid
     bundle = full.json()["bundle"]
@@ -522,8 +523,29 @@ def test_enforced_mode_withholds_full_data(client, monkeypatch):
     pdf = client.post("/api/hosted/full/report?kind=board", json={"sealed": ev["sealed"]}, headers={"X-Jade-Unlock": tok})
     assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
     # a token for another scan does not open this one
-    other = client.post("/api/hosted/unlock/mint", json={"scan_id": "scan_other", "pin": "123456"}).json()["token"]
+    other = client.post("/api/hosted/unlock/mint", json={"scan_id": "scan_other", "pin": "venus-884"}).json()["token"]
     assert client.post("/api/hosted/full", json={"sealed": ev["sealed"], "unlock_token": other}).status_code == 402
+
+
+def test_the_team_pin_is_not_the_console_pin(client, monkeypatch):
+    """Everyone who can reach the console knows the access PIN. If that PIN also minted unlock
+    tokens, anyone who can run a scan could unlock its report for nothing."""
+    monkeypatch.setenv("JADE_UNLOCK_SECRET", "s3cret")
+    monkeypatch.setenv("JADE_ACCESS_PIN", "123456")
+    monkeypatch.setenv("JADE_TEAM_UNLOCK_PIN", "venus-884")
+    sid = hosted.result_event(_site_bundle())["free"]["scan_id"]
+    assert client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "123456"}).status_code == 401
+    ok = client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "venus-884"})
+    assert ok.status_code == 200 and entitlement.token_ok(ok.json()["token"], sid)
+
+
+def test_team_unlock_is_off_unless_its_own_pin_is_set(client, monkeypatch):
+    """No fallback to the access PIN: unset means the courtesy unlock simply does not exist."""
+    monkeypatch.setenv("JADE_UNLOCK_SECRET", "s3cret")
+    monkeypatch.setenv("JADE_ACCESS_PIN", "123456")
+    monkeypatch.delenv("JADE_TEAM_UNLOCK_PIN", raising=False)
+    sid = hosted.result_event(_site_bundle())["free"]["scan_id"]
+    assert client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "123456"}).status_code == 503
 
 
 def test_dev_mode_full_endpoints_open(client):

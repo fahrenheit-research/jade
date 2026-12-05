@@ -9,8 +9,10 @@ Nothing is stored on the server. Instead the full bundle is *sealed*: compressed
 server-only key, bound to the scan id. The browser keeps the sealed blob (it cannot read it) and sends it back with an
 unlock token when the user is entitled to the full view; the server opens it and returns or uses the full bundle.
 
-Unlock tokens are HMAC-SHA-256 signatures over (scan id, expiry) with JADE_UNLOCK_SECRET. Stripe will mint them later;
-for now an admin endpoint protected by the access PIN mints them.
+Unlock tokens are HMAC-SHA-256 signatures over (scan id, expiry) with JADE_UNLOCK_SECRET. A paid Stripe checkout
+mints one (see payments.py), and JADE_TEAM_UNLOCK_PIN mints one by hand for a demonstration or a customer we have
+invoiced directly. That PIN is deliberately *not* the console's access PIN: everyone who can reach the console knows
+that one, so reusing it would mean anyone who can run a scan could unlock its report for nothing.
 
 Modes:
 - enforced (JADE_UNLOCK_SECRET is set): the server sends only the free view and the sealed blob until a valid token
@@ -55,6 +57,11 @@ class EntitlementError(Exception):
 
 def enforced() -> bool:
     return bool(os.environ.get("JADE_UNLOCK_SECRET"))
+
+
+def team_unlock_pin() -> str | None:
+    """The courtesy-unlock PIN, a different secret from hosted.access_pin(). Unset means no courtesy unlock."""
+    return os.environ.get("JADE_TEAM_UNLOCK_PIN") or None
 
 
 def mode() -> str:
