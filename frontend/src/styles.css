@@ -3105,3 +3105,41 @@ html.console .btn.u-pay:disabled.is-busy { opacity: 1; }
   .u-dots b { animation: none; opacity: .7; }
 }
 html.console .btn.u-pay.is-busy:disabled { background: #2A2C33 !important; color: #fff !important; box-shadow: inset 0 1px rgba(255, 255, 255, .4), inset 0 -2px rgba(0, 0, 0, .2) !important; }
+
+/* ================================================================ TEMPORARY mock checkout (dev server only, see mockpay.ts) */
+.mco { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; font-family: var(--sans); }
+.mco-l { background: #F6F6F4; border-right: 1px solid #E7E6E2; display: flex; justify-content: flex-end; }
+.mco-r { background: #fff; display: flex; justify-content: flex-start; }
+.mco-in { width: 100%; max-width: 460px; padding: 72px 56px; box-sizing: content-box; }
+.mco-top { display: flex; align-items: center; gap: 14px; margin-bottom: 56px; }
+.mco-back { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: #6F6B63; cursor: pointer; }
+.mco-back:hover { background: #ECEBE7; color: #141311; }
+.mco-back svg { width: 16px; height: 16px; }
+.mco-k { margin: 0; font-size: 16px; color: #6F6B63; }
+.mco-price { margin: 6px 0 32px; font: 600 40px/1.1 var(--sans); letter-spacing: -.02em; color: #141311; }
+.mco-item { display: flex; justify-content: space-between; gap: 16px; padding: 16px 18px; background: #fff; border: 1px solid #E7E6E2; border-radius: 12px; font-size: 15px; color: #141311; }
+.mco-item b { font-weight: 600; }
+.mco-item small { display: block; margin-top: 4px; font-size: 13.5px; color: #6F6B63; }
+.mco-list { display: grid; gap: 12px; margin: 24px 0; padding: 0 0 24px; list-style: none; border-bottom: 1px solid #E7E6E2; }
+.mco-list li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: #45433E; }
+.mco-list svg { width: 15px; height: 15px; color: #1F5E3B; }
+.mco-sum { margin: 0; display: grid; gap: 10px; }
+.mco-sum > div { display: flex; justify-content: space-between; font-size: 15px; color: #6F6B63; }
+.mco-sum dd { margin: 0; }
+.mco-sum .tot { font-weight: 600; color: #141311; }
+.mco-r .mco-in { padding-top: 120px; display: grid; justify-items: stretch; gap: 14px; align-content: start; }
+.mco-badge { justify-self: start; }
+.mco-r h1 { margin: 6px 0 0; font: 600 24px/1.25 var(--sans); color: #141311; }
+.mco-r .mco-in > p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.6; color: #45433E; }
+.mco .btn.mco-pay, .mco .btn.mco-cancel { height: 48px; justify-content: center; font-size: 15px; border-radius: 999px; }
+.mco .btn.mco-pay { background: #2A2C33 !important; color: #fff !important; }
+.mco-note { display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin: 8px 0 0; text-align: center; font-size: 13px; line-height: 1.55; color: #6F6B63; }
+.mco-note svg { flex: none; width: 13px; height: 13px; margin-top: 3px; }
+@media (max-width: 860px) {
+  .mco { grid-template-columns: 1fr; }
+  .mco-l, .mco-r { justify-content: center; border-right: 0; }
+  .mco-in { padding: 32px 20px; box-sizing: border-box; }
+  .mco-r .mco-in { padding-top: 32px; }
+  .mco-top { margin-bottom: 28px; }
+}
+.mco-note { justify-content: flex-start; text-align: left; }

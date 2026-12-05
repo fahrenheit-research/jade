@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { MOCK_PRICE, MOCK_SESSION_PREFIX, mockPayActive, setMockPayActive, sleep } from "./mockpay";
 import { api, Bundle, CheckoutPrice, Derived, Entitlement, importBom, Info, LockedError, openFull, PaywallError, PlanData, postDownload, ResultEvent, ResultRec, saveBlob, ScanBody, ScanEvent, setUnlockToken, Status, streamScan, SystemRow, Timelines } from "./api";
 import { kv } from "./idb";
 
@@ -77,8 +78,10 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
     refreshInfo();
     api.get<Timelines>("/api/hosted/timelines").then(setTimelines).catch(() => {});
     api.get<Entitlement>("/api/hosted/entitlement").then((e) => {
-      setPayments(!!e.payments); setTeamUnlockOn(!!e.team_unlock);
+      setMockPayActive(!e.payments && e.mode === "enforced"); // TEMPORARY local mock, see mockpay.ts
+      setPayments(!!e.payments || mockPayActive); setTeamUnlockOn(!!e.team_unlock);
       if (e.payments) api.get<CheckoutPrice>("/api/hosted/checkout/price").then(setPrice).catch(() => {});
+      else if (mockPayActive) setPrice(MOCK_PRICE);
     }).catch(() => {});
     (async () => {
       const id = await kv.get<string>("current_id");
@@ -233,6 +236,11 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
   const buyUnlock = async () => {
     if (!rec) throw new Error("There is no sealed result to unlock.");
     setPayState("starting");
+    if (mockPayActive) { // TEMPORARY local mock, see mockpay.ts
+      await sleep(1800);
+      window.location.assign(`/app/mock-checkout?scan=${encodeURIComponent(rec.scan_id)}`);
+      return;
+    }
     try {
       const s = await api.post<{ url: string; session_id: string }>("/api/hosted/checkout/start", { scan_id: rec.scan_id });
       // Written down before leaving the page: if the buyer pays and then closes the tab instead of
@@ -268,6 +276,12 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
       if (!session) return;
       if (param) strip();
       setPayState("confirming");
+      if (session.startsWith(MOCK_SESSION_PREFIX)) { // TEMPORARY local mock, see mockpay.ts
+        await sleep(1600);
+        setPayState("");
+        say("Mock payment received. With real Stripe keys the full report unlocks here; in the mock it stays locked.");
+        return;
+      }
       try {
         const r = await api.post<{ token: string; scan_id: string }>("/api/hosted/checkout/confirm", { session_id: session });
         await kv.del("pending_pay");
