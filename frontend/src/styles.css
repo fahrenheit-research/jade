@@ -3215,3 +3215,8 @@ html.console .btn.u-pay.is-busy:disabled { background: #2A2C33 !important; color
 .ph-bar { margin-top: 24px; }
 .ph-card .ph-foot { margin-top: 18px; }
 @media (max-width: 480px) { .ph-hero { height: 190px; } }
+
+/* free summary: the two cards share one height; severity rows spread to fill it */
+.free2 > .dk-grid { align-items: stretch; }
+.free2 > .dk-grid > .dk-card { display: flex; flex-direction: column; }
+.free2 > .dk-grid > .dk-card > .dk-sev { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
