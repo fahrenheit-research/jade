@@ -59,7 +59,7 @@ export default function Local() {
             ))}
           </ol>
           <div className="lc-foot">
-            <span><I.info />You can also drop a CBOM file on the start screen. Jade grades it the same way and keeps the result in this browser.</span>
+            <span>You can also drop a CBOM file on the start screen. Jade grades it the same way and keeps the result in this browser.</span>
             <Link to="/" className="btn">Open start screen</Link>
           </div>
         </Card>

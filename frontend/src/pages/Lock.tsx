@@ -61,7 +61,7 @@ export default function Lock() {
             <p className="lk-note"><I.clock />Test deployment. Sessions last twelve hours.</p>
           </form>
         </div>
-        <div className="lk-foot"><span><I.info />Jade gives readiness assessment and guidance only.</span><a href="/">About Jade<I.arrow /></a></div>
+        <div className="lk-foot"><span>Jade gives readiness assessment and guidance only.</span><a href="/">About Jade<I.arrow /></a></div>
       </div>
       <div className="art" role="img" aria-label="Green waves" />
     </div>
