@@ -3239,3 +3239,5 @@ html.console .btn.u-pay.is-busy:disabled { background: #2A2C33 !important; color
 /* locked page: a larger "Part of the full report" pill over the ghost table */
 .lk-over .dk-bdg { height: 36px; padding: 0 18px; gap: 8px; font-size: 14px; background: #fff; box-shadow: 0 0 0 1px #E2E1DC inset, 0 6px 16px -8px rgba(20, 19, 17, .18); }
 .lk-over .dk-bdg svg { width: 15px; height: 15px; }
+.dk-head-act .dk-bdg { height: 36px; padding: 0 16px; gap: 8px; font-size: 14px; background: #fff; box-shadow: 0 0 0 1px #E2E1DC inset; }
+.dk-head-act .dk-bdg svg { width: 15px; height: 15px; }
