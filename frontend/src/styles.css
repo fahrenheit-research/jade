@@ -3220,3 +3220,18 @@ html.console .btn.u-pay.is-busy:disabled { background: #2A2C33 !important; color
 .free2 > .dk-grid { align-items: stretch; }
 .free2 > .dk-grid > .dk-card { display: flex; flex-direction: column; }
 .free2 > .dk-grid > .dk-card > .dk-sev { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+
+/* ================================================================ one icon tile everywhere: 34px, 8px corners, soft grey, 16px glyph */
+.dk-ch-ic, .dk-go .tile, .rp-ic, .lk-ic, .lc-files .ic, .dk-stat-l > svg:first-child {
+  flex: none; display: grid; place-items: center; box-sizing: border-box;
+  width: 34px; height: 34px; margin: 0; border-radius: 8px; background: #F4F4F2; color: #45433E;
+}
+.dk-ch-ic svg, .dk-go .tile svg, .rp-ic svg, .lk-ic svg, .lc-files .ic svg { width: 16px; height: 16px; }
+/* the stat label icon is the svg itself, so it gets the tile via padding */
+.dk-stat-l > svg:first-child { padding: 9px; color: #45433E; }
+.dk-stat-l { gap: 10px; }
+.dk-ch, .dk-fold > summary { align-items: center; }
+.dk-ch-t p { margin-top: 1px; }
+.rp-empty .rp-ic { width: 44px; height: 44px; }
+.set-danger .dk-ch-ic { background: #FBEDEA; color: #B23A26; }
+.lk-ic.pro { background: #E8F0EA; color: #1F5E3B; }
