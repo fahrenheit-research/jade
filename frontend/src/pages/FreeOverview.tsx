@@ -75,7 +75,7 @@ export default function FreeOverview() {
         <Stat icon={<I.lock />} label="Quantum-vulnerable" value={s.quantum_vulnerable} note={`across ${s.systems} ${s.systems === 1 ? "system" : "systems"}`} />
         <Stat icon={<I.file />} label={isSite ? "Checks" : isImport ? "Components" : "Files read"} value={isSite ? s.website?.checks || 0 : isImport ? s.import!.components : s.files_scanned} note={`Review: ${s.model_used ? "Rules and Jade" : "Rules"}`} />
       </Stats>
-      {isImport && !s.import!.crypto_assets && <p className="dk-note" style={{ marginBottom: 16 }}><I.info /><span><b>This grade covers libraries only.</b> Code, configuration and live connections were not part of this import.</span></p>}
+      {isImport && !s.import!.crypto_assets && <p className="dk-note" style={{ marginBottom: 16 }}><span><b>This grade covers libraries only.</b> Code, configuration and live connections were not part of this import.</span></p>}
 
       <div className="dk-grid">
         <Card icon={<I.flag />} title="Top three findings" sub="Ranked by risk. The full report has every finding with its fix." right={<Badge>{f.top_findings.length} of {s.findings}</Badge>}>

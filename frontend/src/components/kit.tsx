@@ -155,7 +155,7 @@ export function Badge({ tone: t = "neutral", dot, icon, children, title }: { ton
 export const SevBadge = ({ s }: { s: Severity }) => <Badge tone={`sev-${s}`} dot>{cap(s)}</Badge>;
 
 export function Note({ children }: { children: ReactNode }) {
-  return <p className="dk-note"><I.info />{children}</p>;
+  return <p className="dk-note">{children}</p>;
 }
 
 /** Previous / next pager with "1–25 of N things". */
