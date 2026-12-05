@@ -65,10 +65,6 @@ export default function Findings() {
         )}
       </div>
 
-      <div className="fx-meter" aria-hidden>
-        {SEVERITIES.map((s) => <i key={s} style={{ flexGrow: sevCounts[s] || 0, background: SEV_COLOUR[s] }} />)}
-        {!SEVERITIES.some((s) => sevCounts[s]) && <i style={{ flexGrow: 1 }} />}
-      </div>
       <div className="fx-sev" role="group" aria-label="Filter by severity">
         <button aria-pressed={!f.sev} className={!f.sev ? "on" : ""} onClick={() => setF("sev", "")}>All <b>{SEVERITIES.reduce((n, s) => n + (sevCounts[s] || 0), 0)}</b></button>
         {SEVERITIES.map((s) => (
