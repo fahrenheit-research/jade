@@ -1950,7 +1950,7 @@ body { font-size: 16px; color: var(--body); }
 .start .start-main { display: block; }
 .start .samples-row { margin: 40px 0 0; }
 .start .sr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.start .sr-head h2 { margin: 0; font: 500 12.5px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #716C62; }
+.start .sr-head h2 { margin: 0; font: 400 24px/30px var(--sans); letter-spacing: -.02em; text-transform: none; color: #141311; }
 .start .sr-head span { font-size: 13.5px; color: #8C877C; }
 .start .sr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .start .sr-card { display: flex; flex-direction: column; padding: 22px 22px 0; border: 1px solid #E6E5E2; border-radius: 20px; background: #fff; transition: border-color .15s, box-shadow .15s; }
