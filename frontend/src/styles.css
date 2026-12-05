@@ -3021,3 +3021,48 @@ html.console .page .btn.danger:hover { background: #FBEDEA !important; }
   .sc-stats { gap: 24px; }
   .start .scan-card .sc-foot > p { margin-left: 0; text-align: left; }
 }
+
+/* ================================================================ PIN sign-in */
+.lock2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; padding: 16px; background: #F6F6F4; }
+.lock2 .l { padding: 18px 16px 6px 34px; }
+.lock2 .l .mid { width: 100%; max-width: 440px; margin: auto 0 auto clamp(0px, 6vw, 96px); gap: 0; }
+.lock2 .art { border-radius: 14px; }
+.lk-test { justify-self: start; gap: 6px; }
+.lk-test svg { width: 13px; height: 13px; }
+.lock2 h1 { margin: 18px 0 8px; font: 600 32px/1.15 var(--sans); letter-spacing: -.02em; color: #141311; }
+.lk-sub { margin: 0 0 24px; font-size: 15px; color: #45433E; }
+.lk-form { display: grid; gap: 16px; padding: 20px; background: #fff; border: 1px solid #E7E6E2; border-radius: 12px; box-shadow: 0 1px 2px rgba(20, 19, 17, .04); }
+.lk-fh { display: flex; align-items: center; justify-content: space-between; margin-bottom: -4px; }
+.lk-fh label { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 500; color: #141311; }
+.lk-fh label svg { width: 16px; height: 16px; }
+.lk-fh span { font-size: 13px; color: #6F6B63; }
+.lock2 .pin { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.lock2 .pin input { width: 100%; height: 56px; box-sizing: border-box; border: 1px solid #E7E6E2; border-radius: 8px; background: #FAFAF9; font: 500 22px var(--sans); color: #141311; outline: none; }
+.lock2 .pin input:focus { border-color: #1F5E3B; background: #fff; box-shadow: 0 0 0 3px rgba(31, 94, 59, .12); }
+.lock2 .pin.bad input { border-color: #E0A396; }
+.lk-err { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: #FBEDEA; font-size: 13.5px; color: #9A2F1E; }
+.lk-err svg { flex: none; width: 15px; height: 15px; }
+.lock2 .btn.lk-go { width: 100%; height: 44px; justify-content: center; }
+.lock2 .btn.lk-go:disabled { background: #9A9993 !important; border-color: #9A9993 !important; opacity: 1; }
+.lk-go svg { width: 15px; height: 15px; }
+.lk-note { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: #6F6B63; }
+.lk-note svg, .lk-foot svg { flex: none; width: 14px; height: 14px; }
+.lk-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: #6F6B63; }
+.lk-foot span, .lk-foot a { display: inline-flex; align-items: center; gap: 8px; }
+.lk-foot a { font-weight: 500; color: #141311; text-decoration: none; }
+@media (max-width: 900px) {
+  .lock2 { grid-template-columns: 1fr; gap: 16px; padding: 12px; }
+  .lock2 .art { order: -1; min-height: 180px; }
+  .lock2 .l { padding: 8px 8px 12px; }
+  .lock2 .l .mid { margin: 24px 0; max-width: none; }
+  .lock2 .l > .lockup { display: none; }
+  .lk-foot { flex-direction: column; align-items: flex-start; }
+}
+.lock2 .art { background: #13372A url(/art/landing/hero-lines.jpg) center / cover no-repeat; }
+html .lock2 .btn.lk-go:disabled { color: #fff !important; }
+@media (max-width: 900px) {
+  .lock2 { min-height: 100vh; grid-template-rows: auto 1fr; }
+  .lock2 .art { min-height: 96px; height: 96px; }
+  .lock2 .l .mid { margin: 20px 0 auto; }
+  .lk-foot { margin-top: 32px; }
+}
