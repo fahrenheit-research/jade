@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import "@fontsource/manrope/300.css";
 import "./landing.css";
 import { JadeMark, Lockup } from "../components/brand";
-import { api, CheckoutPrice, Entitlement } from "../api";
+import type { CheckoutPrice } from "../api";
 
 /** Every "Request early access" link opens the request form in a dialog. */
 const ACCESS = "#early-access";
@@ -318,13 +318,13 @@ function AccessDialog({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-/** The price of one full report, or null while online payment is not switched on for this deployment. */
+/** The price of one full report. The live site asks for the access PIN before any API call, so a
+ * visitor who has not signed in gets no answer here and the card shows "per scan" without a figure. */
 function usePrice() {
   const [price, setPrice] = useState<CheckoutPrice | null>(null);
   useEffect(() => {
-    api.get<Entitlement>("/api/hosted/entitlement")
-      .then((e) => (e.payments ? api.get<CheckoutPrice>("/api/hosted/checkout/price").then(setPrice) : undefined))
-      .catch(() => {});
+    fetch("/api/hosted/checkout/price", { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null)).then((p: CheckoutPrice | null) => { if (p?.display) setPrice(p); }).catch(() => {});
   }, []);
   return price;
 }
@@ -572,7 +572,7 @@ export default function Landing() {
               </div>
               <div className="ld-plan ld-rv" style={{ backgroundImage: `url(${ART}plan-full.jpg)` }}>
                 <span className="ld-tag">Full report</span>
-                <div className="ld-plan-name"><b>Full report</b><span>{price ? `${price.display} per scan` : "Paid · coming soon"}</span></div>
+                <div className="ld-plan-name"><b>Full report</b><span>{price ? `${price.display} per scan` : "Paid · per scan"}</span></div>
                 <div className="ld-plan-body">
                   <h3>Everything your teams need to act</h3>
                   <ul>
@@ -582,9 +582,7 @@ export default function Landing() {
                     <li><Check />Phased migration plan with suggested changes</li>
                     <li><Check />Board and engineering reports as PDF</li>
                   </ul>
-                  {price
-                    ? <a href="/app/" className="ld-btn outline lg">Get the full report<span aria-hidden> →</span></a>
-                    : <span className="ld-btn outline lg soon" aria-disabled="true">Online payment coming soon</span>}
+                  <a href="/app/" className="ld-btn outline lg">Get the full report<span aria-hidden> →</span></a>
                 </div>
               </div>
             </div>
