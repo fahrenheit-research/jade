@@ -274,6 +274,47 @@ def test_the_guard_closes_even_when_stripe_fails(client, stripe):
     assert netguard._site_targets == {}, "a failed call must not leave the guard open"
 
 
+# ------------------------------------------------------------------ resolving Stripe
+
+def _resolves_to(monkeypatch, *ips):
+    monkeypatch.setattr(netguard, "raw_getaddrinfo",
+                        lambda h, p, **kw: [(2, 1, 6, "", (ip, p)) for ip in ips])
+
+
+def test_a_nat64_address_is_allowed_because_it_is_a_public_ipv4(client, stripe, monkeypatch):
+    """Some networks answer with NAT64 (RFC 6052): the low 32 bits are a real public IPv4 behind a
+    translator. Refusing those stopped Stripe being reachable at all on such a network."""
+    _resolves_to(monkeypatch, "64:ff9b::c689:96dd")           # 198.137.150.221
+    during = {}
+    stripe.on_request = lambda req: during.setdefault("targets", dict(netguard._site_targets))
+    r = client.post("/api/hosted/checkout/start", json={"scan_id": SCAN})
+    assert r.status_code == 200
+    assert set(during["targets"]) == {("64:ff9b::c689:96dd", 443)}
+
+
+def test_a_nat64_address_wrapping_a_private_ipv4_is_refused(client, stripe, monkeypatch):
+    """Otherwise NAT64 would be a way around the private-address check."""
+    _resolves_to(monkeypatch, "64:ff9b::7f00:1")              # 127.0.0.1
+    assert client.post("/api/hosted/checkout/start", json={"scan_id": SCAN}).status_code == 502
+    assert stripe.calls == []
+
+
+def test_one_bad_address_does_not_stop_the_good_ones(client, stripe, monkeypatch):
+    """A poisoned answer mixed in must not take Stripe down with it. The private address is simply
+    never allowed, so the guard would refuse it if the connection went that way."""
+    _resolves_to(monkeypatch, "10.0.0.5", "3.18.7.1")
+    during = {}
+    stripe.on_request = lambda req: during.setdefault("targets", dict(netguard._site_targets))
+    assert client.post("/api/hosted/checkout/start", json={"scan_id": SCAN}).status_code == 200
+    assert set(during["targets"]) == {("3.18.7.1", 443)}
+
+
+def test_nothing_usable_in_the_answer_is_an_error(client, stripe, monkeypatch):
+    _resolves_to(monkeypatch, "127.0.0.1", "192.168.1.1")
+    assert client.post("/api/hosted/checkout/start", json={"scan_id": SCAN}).status_code == 502
+    assert stripe.calls == []
+
+
 # ------------------------------------------------------------------ the console gate
 
 def test_checkout_sits_behind_the_access_pin_like_every_other_hosted_route(client, monkeypatch):

@@ -23,6 +23,7 @@ Until all three are set every endpoint here answers 503 and the console keeps sa
 """
 from __future__ import annotations
 
+import ipaddress
 import logging
 import os
 import re
@@ -48,6 +49,7 @@ CHECKOUT_LIMIT = hosted.LIMITS["checkout"][0]
 TIMEOUT = httpx.Timeout(20.0, connect=8.0)
 PRICE_TTL = 600.0
 SESSION_ID = re.compile(r"^cs_[A-Za-z0-9_]{6,}$")
+NAT64 = ipaddress.IPv6Network("64:ff9b::/96")  # RFC 6052: a public IPv4 behind a translator
 
 NOT_SET_UP = "Online payment is not switched on for this deployment yet."
 UNPAID = "That payment has not completed. If you were charged, contact research@fahrenheitresearch.si."
@@ -99,22 +101,44 @@ def configured() -> bool:
 
 # ------------------------------------------------------------------ talking to Stripe
 
+def _reachable(ip: str) -> bool:
+    """Whether Jade may connect to this address.
+
+    `is_public_ip` rejects every NAT64 address, but on a network that answers with them (RFC 6052,
+    the 64:ff9b::/96 prefix) the low 32 bits are a real public IPv4 behind a translator, and
+    rejecting those makes Stripe unreachable. The embedded address is checked on its own merits, so
+    a NAT64 form of 127.0.0.1 is still refused.
+    """
+    if is_public_ip(ip):
+        return True
+    try:
+        a = ipaddress.ip_address(ip.split("%")[0])
+    except ValueError:
+        return False
+    if isinstance(a, ipaddress.IPv6Address) and a in NAT64:
+        return is_public_ip(str(ipaddress.IPv4Address(int(a) & 0xFFFFFFFF)))
+    return False
+
+
 def _open_stripe(stack: ExitStack) -> None:
-    """Resolve Stripe once, refuse any non-public address, and open exactly those addresses on 443.
+    """Resolve Stripe once and open just its reachable addresses on 443.
 
     Jade blocks every outbound connection except the model endpoint, so Stripe has to be allowed
-    explicitly. This is the same narrow mechanism a repository download uses: only the addresses the
-    host resolves to, only on 443, and the hole closes as soon as the stack unwinds. Scan data still
-    has nowhere to go.
+    explicitly: only the addresses this host resolves to, only on 443, and the hole closes as soon
+    as the stack unwinds. Scan data still has nowhere to go.
+
+    Anything that is not a public address is left out rather than taken as a reason to give up, so a
+    single poisoned or unusable answer among several does not stop payments working. Leaving it out
+    is the safe direction: the guard then refuses a connection to it.
     """
     try:
         infos = netguard.raw_getaddrinfo(API_HOST, 443, type=socket.SOCK_STREAM)
     except (OSError, UnicodeError):
         raise StripeError(f"could not resolve {API_HOST}")
-    ips = sorted({i[4][0] for i in infos})
-    if not ips or not all(is_public_ip(ip) for ip in ips):
-        raise StripeError(f"{API_HOST} resolved to an address Jade will not connect to")
-    for ip in ips:
+    usable = sorted({i[4][0] for i in infos if _reachable(i[4][0])})
+    if not usable:
+        raise StripeError(f"{API_HOST} resolved to no address Jade will connect to")
+    for ip in usable:
         stack.enter_context(netguard.allow_target(ip, 443))
 
 
