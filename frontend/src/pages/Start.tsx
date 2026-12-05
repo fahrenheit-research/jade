@@ -247,7 +247,7 @@ export default function Start() {
               <p className={`hint ${kind === "unknown" ? "warn" : ""}`} aria-live="polite">{prep || hint}</p>
             )}
             <div className="local-row">
-              <Link className="btn local-btn" to="/local">Run Jade locally</Link>
+              <Link className="btn local-btn" to="/local">Run locally</Link>
               <span>For code that cannot leave your network</span>
             </div>
           </form>
