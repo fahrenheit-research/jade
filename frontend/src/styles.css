@@ -2270,3 +2270,37 @@ body { font-size: 16px; color: var(--body); }
 .start .hero.dk .omni .btn.primary[data-ready=false], .start .omni .btn.primary[data-ready="false"]:hover {
   background: #A6A7AC !important; border-color: #A6A7AC !important; color: #fff !important; box-shadow: none; opacity: 1;
 }
+
+/* ================================================================ one control size everywhere: 40px buttons, toggles, search, selects */
+.btn, .btn.sm, .btn.lg, .btn.xs, .page-head .btn, .topbar .btn, .phead-act .btn,
+.start .omni .btn.primary, .start .hero.dk .local-btn {
+  height: 40px; padding: 0 18px; font-size: 14.5px; font-weight: 500; border-radius: 999px;
+}
+@media (max-width: 900px) { .start .omni .btn.primary { height: 40px; padding: 0 18px; } }
+.phead-act .btn svg, .btn svg { width: 16px; height: 16px; }
+
+/* toggles: pill track 40px, pills 34px */
+.seg, .ov-seg, .findings .fx-status, .recent-col .seg {
+  display: inline-flex; align-items: center; gap: 2px; height: 40px; padding: 3px; box-sizing: border-box;
+  border: 0; border-radius: 999px; background: #F0EFEC; flex-wrap: nowrap;
+}
+.seg button, .ov-seg button, .findings .fx-status button, .recent-col .seg button {
+  height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent;
+  font: 500 14px var(--sans); color: #5C5850; white-space: nowrap; box-shadow: none;
+}
+.seg button:hover, .ov-seg button:hover, .findings .fx-status button:hover { color: #141311; }
+.seg button.on, .ov-seg button.on, .findings .fx-status button.on,
+.seg button[aria-pressed=true], .ov-seg button[aria-pressed=true] {
+  background: #fff; color: #141311; box-shadow: 0 1px 2px rgba(20, 19, 17, .08);
+}
+.seg button .n, .seg button.on .n { color: #8C877C; font-size: 12.5px; }
+
+/* severity filter chips */
+.findings .fx-sev button { height: 40px; padding: 0 16px; font-size: 14px; }
+
+/* search fields and selects */
+.search, .recent-col .search, .inv-search, .fr .inv-search, .findings .fx-tools .inv-search {
+  height: 40px; padding: 0 16px; border: 1px solid #E6E5E2; border-radius: 999px; box-sizing: border-box;
+}
+.search input, .recent-col .search input, .inv-search input { font-size: 14px; }
+.fx-sel, .findings .fx-sel { height: 40px; padding: 0 34px 0 16px; border-radius: 999px; font-size: 14px; }
