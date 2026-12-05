@@ -82,7 +82,7 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
         </div>
         <p id="u-soon" className={`u-soon ${payments || soon ? "on" : ""}`} aria-live="polite">
           {payments
-            ? "One payment, one report. It unlocks this scan for good in this browser, and nothing is charged again."
+            ? "One payment, one report. It unlocks this scan in this browser for a year, and nothing is charged again."
             : soon ? "Online payment is coming soon. Until then, Fahrenheit Research can unlock a report for you." : "Online payment is coming soon."}
         </p>
         {err && !open && <p className="xs err-text">{err}</p>}

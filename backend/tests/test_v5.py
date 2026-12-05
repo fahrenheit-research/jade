@@ -568,6 +568,30 @@ def test_running_jade_yourself_without_the_secret_still_opens_everything(monkeyp
     assert hosted.result_event(_site_bundle())["locked"] is False
 
 
+def test_hosted_without_the_unlock_secret_locks_everyone_out_rather_than_in(client, monkeypatch):
+    """Fail closed, not open. Without JADE_UNLOCK_SECRET the signing key falls back to a derivation
+    from the console access PIN, which everyone who uses the console knows, so it must not be used to
+    sign a paid entitlement. Refusing to mint locks the report away from everybody, including us,
+    which is the right way round: the alternative is a paywall anyone with the PIN can forge."""
+    monkeypatch.delenv("JADE_UNLOCK_SECRET", raising=False)
+    monkeypatch.setenv("JADE_ACCESS_PIN", "123456")
+    monkeypatch.setenv("JADE_TEAM_UNLOCK_PIN", "venus-884")
+    monkeypatch.setattr(db, "HOSTED", True)
+    sid = hosted.result_event(_site_bundle())["free"]["scan_id"]
+    assert client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "venus-884"}).status_code == 503
+
+
+def test_a_token_forged_from_the_fallback_key_is_not_accepted(monkeypatch):
+    """The whole point of refusing to mint is that such a token must not verify either."""
+    monkeypatch.delenv("JADE_UNLOCK_SECRET", raising=False)
+    monkeypatch.setenv("JADE_ACCESS_PIN", "123456")
+    monkeypatch.setattr(db, "HOSTED", False)
+    forged = entitlement.mint("scan_abc")["token"]        # mintable while running locally
+    assert entitlement.token_ok(forged, "scan_abc")
+    monkeypatch.setattr(db, "HOSTED", True)               # same key, but now a hosted deployment
+    assert not entitlement.token_ok(forged, "scan_abc")
+
+
 def test_dev_mode_full_endpoints_open(client):
     ev = hosted.result_event(_site_bundle())
     assert client.post("/api/hosted/full", json={"sealed": ev["sealed"]}).status_code == 200
