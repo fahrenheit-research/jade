@@ -2994,3 +2994,17 @@ html.console .page .btn.danger { color: #B23A26; border-color: #E9CFC8; }
 html.console .page .btn.danger:hover { background: #FBEDEA; border-color: #DDB3A8; color: #9A2F1E; }
 html.console .page .btn.danger { color: #B23A26 !important; box-shadow: 0 0 0 1px #E9CFC8 inset !important; }
 html.console .page .btn.danger:hover { background: #FBEDEA !important; }
+
+/* ================================================================ start top bar */
+.tb-links { display: flex; align-items: center; gap: 4px; margin-right: 8px; }
+.tb-links a { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 999px; font-size: 14.5px; color: #45433E; text-decoration: none; }
+.tb-links a:hover { background: #F3F2EF; color: #141311; }
+.tb-links svg { width: 16px; height: 16px; color: #6F6B63; }
+.topbar .right .btn.tb-dash { display: inline-flex; }
+.tb-dash svg { width: 15px; height: 15px; }
+@media (max-width: 760px) {
+  .tb-links { gap: 0; margin-right: 2px; }
+  .tb-links span { display: none; }
+  .tb-links a { width: 36px; padding: 0; justify-content: center; }
+  .topbar .in { flex-wrap: nowrap !important; }
+}

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Lockup } from "./components/brand";
 import { Icon } from "./components/ui";
+import { I } from "./components/kit";
 import { Sidebar } from "./components/Shell";
 import Findings from "./pages/Findings";
 import InventoryPage from "./pages/Inventory";
@@ -27,10 +28,18 @@ function Top() {
       <div className="in">
         <Link to="/" className="brandlink" aria-label="Jade, new scan"><Lockup size={26} /></Link>
         <div className="right">
-          {loc.pathname !== "/api-access" && <Link to="/api-access" className="btn ghost sm">API access</Link>}
-          {onStart && has && !scan.running && <Link to="/overview" className="btn ghost sm">Last result</Link>}
-          {loc.pathname !== "/local" && !onStart && <Link to="/local" className="btn sm">Run locally</Link>}
-          {!onStart && <Link to="/" className="btn jade sm" aria-disabled={scan.running}>{scan.running ? "Scanning" : "New scan"}</Link>}
+          {onStart ? <>
+            <nav className="tb-links" aria-label="Console">
+              <Link to="/local" aria-label="Run locally"><I.server /><span>Run locally</span></Link>
+              <Link to="/api-access" aria-label="API access"><I.key /><span>API access</span></Link>
+              <Link to="/settings" aria-label="Settings"><I.filters /><span>Settings</span></Link>
+            </nav>
+            {has && !scan.running && <Link to="/overview" className="btn dark sm tb-dash"><I.grid />Open dashboard</Link>}
+          </> : <>
+            {loc.pathname !== "/api-access" && <Link to="/api-access" className="btn ghost sm">API access</Link>}
+            {loc.pathname !== "/local" && <Link to="/local" className="btn sm">Run locally</Link>}
+            <Link to="/" className="btn jade sm" aria-disabled={scan.running}>{scan.running ? "Scanning" : "New scan"}</Link>
+          </>}
         </div>
       </div>
     </header>
