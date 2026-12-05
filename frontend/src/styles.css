@@ -2635,3 +2635,29 @@ body { font-size: 16px; color: var(--body); }
   .fd-nav span { display: none; }
 }
 .page.dk .num, .dk-stat .num { font-family: var(--sans); font-variant-numeric: tabular-nums; }
+
+/* inventory */
+.dk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dk-chips button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid #E6E5E2; border-radius: 999px; background: #fff; font: 500 13.5px var(--sans); color: #141311; cursor: pointer; }
+.dk-chips button span { font-weight: 400; color: #6F6B63; }
+.dk-chips button:hover { border-color: #CFCDC7; }
+.dk-chips button.on { background: #141311; border-color: #141311; color: #fff; }
+.dk-chips button.on span { color: #C9C6BF; }
+.dk-toggle { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid #E6E5E2; border-radius: 999px; background: #fff; font: 500 13.5px var(--sans); color: #141311; cursor: pointer; }
+.dk-toggle svg { width: 14px; height: 14px; }
+.dk-toggle.on { background: #FBECE8; border-color: #F1C9BE; color: #B23A26; }
+.inv2 .dk-tbl .t1.n { font-weight: 400; }
+.inv2 .where { display: inline-flex; align-items: center; gap: 6px; max-width: 200px; }
+.inv2 .where code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12.5px var(--mono); color: #45433E; }
+.inv2 .dk-tbl .t1 .dk-bdg { margin-left: 8px; }
+.inv2 tr.open td { background: #FAFAF9; border-bottom-color: transparent; }
+.inv2 tr.sub td { padding-top: 0; background: #FAFAF9; }
+.inv-locs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 4px 0 6px; }
+.inv-locs > span { font-size: 13px; color: #6F6B63; }
+.inv-locs a { display: inline-flex; align-items: center; gap: 6px; color: #141311; text-decoration: none; }
+.inv-locs a code { font: 12.5px var(--mono); }
+.inv-locs a:hover { color: #1F5E3B; }
+.rot { display: inline-flex; transition: transform .2s; }
+.rot.up { transform: rotate(180deg); }
+.libpq { display: inline-flex; align-items: center; gap: 10px; }
+.dk-head-act .btn svg { width: 16px; height: 16px; }
