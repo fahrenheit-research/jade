@@ -175,7 +175,6 @@ export default function Start() {
         onDragOver={(e) => { if (showProgress) return; e.preventDefault(); setOver(true); }}
         onDragLeave={(e) => { if (e.currentTarget === e.target) setOver(false); }}
         onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files?.[0] || null); }}>
-        <span className="hero-eb">Jade · Post-quantum readiness</span>
         <h1>Is your cryptography <span className="soft">ready for quantum?</span></h1>
         <p className="lead">Scan a website or a codebase. Get a grade from A to F and a plan for what to change first.</p>
 

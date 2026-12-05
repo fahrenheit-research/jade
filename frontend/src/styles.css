@@ -1921,7 +1921,7 @@ body { font-size: 16px; color: var(--body); }
 .start .hero.dk::before, .start .hero.dk::after { display: none; }
 .start .hero.dk > * { max-width: 680px; position: relative; }
 .start .hero.dk .hero-eb { display: block; font: 500 12.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
-.start .hero.dk h1 { margin: 22px 0 0; max-width: 640px; font-size: clamp(40px, 4.6vw, 64px); font-weight: 300; line-height: 1.02; letter-spacing: -.045em; color: #fff; }
+.start .hero.dk h1 { margin: 0; max-width: 640px; font-size: clamp(40px, 4.6vw, 64px); font-weight: 300; line-height: 1.02; letter-spacing: -.045em; color: #fff; }
 .start .hero.dk h1 .soft { display: block; color: rgba(255, 255, 255, .62); }
 .start .hero.dk .lead { margin: 22px 0 0; max-width: 560px; font-size: 19px; line-height: 1.5; color: rgba(255, 255, 255, .88); }
 .start .hero.dk .omni-wrap { margin-top: 36px; max-width: 680px; }
