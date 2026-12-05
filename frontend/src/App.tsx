@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Lockup } from "./components/brand";
 import { Icon } from "./components/ui";
+import { ProjectStrip } from "./components/ProjectStrip";
 import Findings from "./pages/Findings";
 import InventoryPage from "./pages/Inventory";
 import Lock from "./pages/Lock";
@@ -25,8 +26,8 @@ function Top() {
   return (
     <header className="topbar">
       <div className="in">
-        <Link to="/" className="brandlink" aria-label="Jade, new scan"><Lockup size={28} /></Link>
-        {has && !onStart && loc.pathname !== "/local" && loc.pathname !== "/api-access" ? (
+        <Link to="/" className="brandlink" aria-label="Jade, new scan"><Lockup size={26} /></Link>
+        {has && !onStart && !UTIL.includes(loc.pathname) && (
           <nav className="navtabs" aria-label="Results">
             {nav("/overview", "Overview")}
             {nav("/findings", "Findings")}
@@ -35,16 +36,23 @@ function Top() {
             {nav("/plan", "Plan")}
             {nav("/reports", "Reports")}
           </nav>
-        ) : <span className="grow" />}
+        )}
         <div className="right">
           {loc.pathname !== "/api-access" && <Link to="/api-access" className="btn ghost sm">API access</Link>}
           {onStart && has && !scan.running && <Link to="/overview" className="btn ghost sm">Last result <Icon.arrow /></Link>}
-          {!onStart && <Link to="/" className="btn sm" aria-disabled={scan.running}>{scan.running ? "Scanning" : "New scan"}</Link>}
+          {loc.pathname !== "/local" && <Link to="/local" className="btn sm">Run locally</Link>}
+          {!onStart && <Link to="/" className="btn jade sm" aria-disabled={scan.running}>{scan.running ? "Scanning" : "New scan"}</Link>}
         </div>
       </div>
     </header>
   );
 }
+
+/** Results pages that carry the project strip. The free overview keeps its own readiness card. */
+const STRIP = ["overview", "findings", "inventory", "risk", "plan", "reports"];
+
+/** Pages outside a scan result: no tabs and no project strip. */
+const UTIL = ["/local", "/settings", "/api-access"];
 
 export default function App() {
   const { locked, toast } = useJade();
@@ -57,6 +65,7 @@ export default function App() {
     <>
       <Top />
       <div className="view" key={loc.pathname.split("/")[1] || "start"}>
+        {STRIP.includes(loc.pathname.split("/")[1]) && !["/overview", "/inventory"].includes(loc.pathname) && <div className="pstrip-wrap"><ProjectStrip /></div>}
         <Routes location={loc}>
           <Route path="/" element={<Start />} />
           <Route path="/overview" element={<Need><Overview /></Need>} />

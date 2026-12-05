@@ -11,8 +11,7 @@ export default function Settings() {
     <div className="page">
       <div className="page-head">
         <div className="lead">
-          <span className="eyebrow">Access and model</span>
-          <h1>Settings</h1>
+          <h1>Access and model</h1>
           <p className="sub">Beta console. Jade v1 does the model analysis beside the rule checks, which stay the ground truth for every grade.</p>
         </div>
       </div>

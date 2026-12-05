@@ -17,8 +17,7 @@ export default function Plan() {
     <div className="page">
       <div className="page-head">
         <div className="lead">
-          <span className="eyebrow">Migration plan</span>
-          <h1>{bundle!.project.name}</h1>
+          <h2>Migration plan</h2>
           <p className="sub">Four phases built from the open findings. Jade decides which work goes where; {keyOk ? "the model writes the narrative within guard rails." : "the narrative is Jade's own guidance while the model is not connected."}</p>
         </div>
         <button className="btn" disabled={busy} onClick={regen}>{busy ? "Writing the plan" : keyOk ? "Regenerate with the model" : "Regenerate"}</button>

@@ -62,6 +62,15 @@ function overall(phase: string, s: { files_found: number; files_scanned: number;
   }
 }
 
+const PER_PAGE = 8;
+/** Recent scan names end in "(website)" or "(sample)"; anything else is code. */
+function scanType(name: string): { k: "site" | "code"; label: string; name: string } {
+  if (/\s\(website\)$/i.test(name)) return { k: "site", label: "Website", name: name.replace(/\s\(website\)$/i, "") };
+  if (/\s\(sample\)$/i.test(name)) return { k: "code", label: "Sample codebase", name: name.replace(/\s\(sample\)$/i, "") };
+  return { k: "code", label: "Codebase", name };
+}
+const when = (t: number) => new Date(t * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
 export default function Start() {
   const { info, scan, startScan, recent, openRecent, say } = useJade();
   const nav = useNavigate();
@@ -76,6 +85,9 @@ export default function Start() {
   const [fileKind, setFileKind] = useState<{ kind: "zip" | "sbom" | "cbom"; label: string } | null>(null);
   const [over, setOver] = useState(false);
   const [prep, setPrep] = useState("");
+  const [rf, setRf] = useState<"all" | "site" | "code">("all");
+  const [rq, setRq] = useState("");
+  const [rp, setRp] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const samples = (info?.samples || [{ id: "northwind", name: "Northwind Ledger (sample)", blurb: "", download: null, available: true }]).filter((x) => x.available);
@@ -155,8 +167,7 @@ export default function Start() {
         onDragOver={(e) => { if (showProgress) return; e.preventDefault(); setOver(true); }}
         onDragLeave={(e) => { if (e.currentTarget === e.target) setOver(false); }}
         onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files?.[0] || null); }}>
-        <span className="eyebrow">Post-quantum readiness audit</span>
-        <h1>Check a website or a codebase for quantum risk.</h1>
+        <h1>Check a website or a codebase <span className="soft">for quantum risk.</span></h1>
         <p className="lead">Jade finds every use of cryptography, grades readiness from A to F and writes a migration plan.</p>
 
         {!showProgress && (
@@ -196,13 +207,17 @@ export default function Start() {
                 )}
               </div>
             )}
-            <div className="omni-foot">
-              <p className={`hint ${kind === "unknown" ? "warn" : ""}`} aria-live="polite">{prep || hint}</p>
+            <div className="quick">
+              <button type="button" className="pill" onClick={() => { const el = document.getElementById("samples"); el?.scrollIntoView({ behavior: "smooth", block: "center" }); (el?.querySelector("button") as HTMLButtonElement | null)?.focus({ preventScroll: true }); }}><Icon.cube /> Try a sample</button>
+              <button type="button" className="pill" onClick={() => input.current?.click()}><Icon.upload /> Upload .zip or SBOM</button>
+            </div>
+            <p className={`hint ${kind === "unknown" ? "warn" : ""}`} aria-live="polite">{prep || hint}</p>
+            <div className="hero-meta">
               <JadeStatus />
+              <Link className="local-link" to="/local">Cannot share code? Run Jade locally <Icon.arrow /></Link>
             </div>
           </form>
         )}
-        {!showProgress && <p className="alt-link small"><Link to="/local">Cannot share code? Run Jade locally <Icon.arrow /></Link></p>}
         {over && <div className="drop-veil" aria-hidden><Icon.upload /> Drop a .zip or an SBOM to scan it</div>}
       </section>
 
@@ -237,38 +252,86 @@ export default function Start() {
             : <div><button className="btn" onClick={() => window.location.reload()}>Start again</button></div>}
         </section>
       ) : (
-        <div className="start-grid">
-          <section className="panel">
-            <div className="ttl"><h3>Or try a sample</h3><span className="xs muted">Fictional demo systems</span></div>
-            <div className="samples">
-              {samples.map((x) => (
-                <button key={x.id} className="sample" onClick={() => goSample(x.id, x.name)}>
-                  <b>{x.name.replace(" (sample)", "")}</b>
-                  {x.blurb && <span>{x.blurb}</span>}
-                  <i aria-hidden><Icon.arrow /></i>
-                </button>
-              ))}
-            </div>
-            {samples.some((x) => x.download) && (
-              <p className="xs muted" style={{ marginTop: 16 }}>Demo archives for the zip flow: {samples.filter((x) => x.download).map((x, i, a) => (
-                <span key={x.id}><a href={x.download!} download>{x.name.replace(" (sample)", "")}</a>{i < a.length - 1 ? ", " : ""}</span>
-              ))}.</p>
-            )}
+        <div className="start-main">
+          <section className="recent-col" aria-labelledby="recent-h">
+            {(() => {
+              const rows = recent.filter((r) => (rf === "all" || scanType(r.name).k === rf) && (!rq.trim() || r.name.toLowerCase().includes(rq.trim().toLowerCase())));
+              const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+              const pg = Math.min(rp, pages - 1);
+              const shown = rows.slice(pg * PER_PAGE, pg * PER_PAGE + PER_PAGE);
+              const open = async (id: string) => { await openRecent(id); nav("/overview"); };
+              return (
+                <div className="box">
+                  <div className="toolbar">
+                    <h2 id="recent-h">Recent scans{recent.length > 0 && <span className="count">{recent.length}</span>}</h2>
+                    <div className="seg" role="tablist" aria-label="Filter scans">
+                      {([["all", "All"], ["site", "Websites"], ["code", "Code"]] as const).map(([k, l]) => (
+                        <button key={k} role="tab" aria-selected={rf === k} className={rf === k ? "on" : ""} onClick={() => { setRf(k); setRp(0); }}>{l}</button>
+                      ))}
+                    </div>
+                    <label className="search"><Icon.search /><input aria-label="Search scans" placeholder="Search scans" value={rq} onChange={(e) => { setRq(e.target.value); setRp(0); }} /></label>
+                  </div>
+                  {recent.length === 0 ? <p className="empty-row">Scans you run appear here. They are kept in this browser only.</p>
+                    : rows.length === 0 ? <p className="empty-row">No scans match.</p> : (
+                    <table className="t recent-tbl">
+                      <thead><tr><th className="g">Grade</th><th>Target</th><th className="hide-sm">Type</th><th className="r">Findings</th><th className="hide-sm">Scanned</th><th className="hide-sm" aria-label="Open" /></tr></thead>
+                      <tbody>
+                        {shown.map((r) => {
+                          const ty = scanType(r.name);
+                          return (
+                            <tr key={r.id} className="click" onClick={() => open(r.id)}>
+                              <td className="g">{r.grade ? <Seal grade={r.grade} size={28} /> : <span className="rank">?</span>}</td>
+                              <td><b className="clip" title={ty.name}>{ty.name}</b><span className="sm-only xs muted">{ty.label} · {when(r.created_at)}</span></td>
+                              <td className="hide-sm"><span className={`type-tag k-${ty.k}`}>{ty.label}</span></td>
+                              <td className="r num">{r.findings}</td>
+                              <td className="hide-sm num xs muted">{when(r.created_at)}</td>
+                              <td className="r hide-sm"><button className="row-open" aria-label={`Open ${ty.name}`} onClick={(e) => { e.stopPropagation(); open(r.id); }}><Icon.arrow /></button></td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                  {rows.length > 0 && (
+                    <div className="pager">
+                      <span>Showing {pg * PER_PAGE + 1}–{Math.min(rows.length, (pg + 1) * PER_PAGE)} of {rows.length} {rows.length === 1 ? "scan" : "scans"} · kept in this browser</span>
+                      {pages > 1 && (
+                        <span className="pg">
+                          <button aria-label="Previous page" disabled={pg === 0} onClick={() => setRp(pg - 1)}>‹</button>
+                          {Array.from({ length: pages }, (_, i) => <button key={i} className={i === pg ? "on" : ""} aria-current={i === pg ? "page" : undefined} onClick={() => setRp(i)}>{i + 1}</button>)}
+                          <button aria-label="Next page" disabled={pg >= pages - 1} onClick={() => setRp(pg + 1)}>›</button>
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </section>
-          <section className="panel">
-            <div className="ttl"><h3>Recent scans</h3></div>
-            {recent.length === 0 ? <p className="small muted">Scans you run appear here. They are kept in this browser only.</p> : (
-              <div className="list">
-                {recent.map((r) => (
-                  <a key={r.id} className="it" href="#" onClick={async (e) => { e.preventDefault(); await openRecent(r.id); nav("/overview"); }}>
-                    {r.grade ? <Seal grade={r.grade} size={34} /> : <span className="rank">?</span>}
-                    <span style={{ minWidth: 0 }}><div className="t clip" title={r.name}>{r.name}</div><div className="s">{new Date(r.created_at * 1000).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })} · {r.findings} findings</div></span>
-                    <Icon.arrow />
-                  </a>
-                ))}
+          <aside className="start-side">
+            <section className="samples-panel" id="samples" aria-labelledby="samples-h">
+              <div className="sp-art" aria-hidden />
+              <div className="sp-head">
+                <h3 id="samples-h">Try a sample</h3>
+                <p>Fictional demo systems, ready to scan</p>
               </div>
-            )}
-          </section>
+              <div className="sp-list">
+                {samples.map((x) => {
+                  const name = x.name.replace(" (sample)", "");
+                  return (
+                    <div key={x.id} className="sp-row">
+                      <b>{name}</b>
+                      {x.blurb && <p>{x.blurb}</p>}
+                      <div className="sp-act">
+                        <button type="button" className="sp-run" onClick={() => goSample(x.id, x.name)}>Scan sample <Icon.arrow /></button>
+                        {x.download && <a className="sp-zip" href={x.download} download aria-label={`Download ${name} as a .zip`} title="Demo archive for the zip flow"><Icon.download /> .zip</a>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </aside>
           <p className="trust xs muted">Results stay in this browser. Private keys are never read. Access tokens are used once and never stored. Private, local and cloud metadata addresses are refused.</p>
         </div>
       )}

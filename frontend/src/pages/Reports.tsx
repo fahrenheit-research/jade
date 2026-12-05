@@ -21,8 +21,7 @@ export default function Reports() {
     <div className="page">
       <div className="page-head">
         <div className="lead">
-          <span className="eyebrow">Reports</span>
-          <h1>{bundle!.project.name}</h1>
+          <h2>Reports</h2>
           <p className="sub">Reports reflect the current statuses, so dismissed findings and accepted fixes are taken into account.</p>
         </div>
       </div>

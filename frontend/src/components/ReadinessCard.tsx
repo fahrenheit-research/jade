@@ -209,3 +209,14 @@ export async function renderCardPng(d: CardData): Promise<Blob> {
 
   return await new Promise<Blob>((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("Could not draw the card."))), "image/png"));
 }
+
+/** Saves the readiness card as a PNG, for places that show the grade without the full card. */
+export function DownloadCardButton({ data, className = "btn sm", label = "Download grade card" }: { data: CardData; className?: string; label?: string }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button className={className} disabled={busy} onClick={async () => {
+      setBusy(true);
+      try { saveBlob(await renderCardPng(data), `jade-readiness-${slug(data.name)}.png`); } finally { setBusy(false); }
+    }}><Icon.download />{busy ? "Preparing" : label}</button>
+  );
+}

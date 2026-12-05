@@ -90,13 +90,11 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
 
 export function LockedPage({ section }: { section: string }) {
   const s = SECTIONS[section] || SECTIONS.findings;
-  const { rec } = useJade();
   return (
     <div className="page">
       <div className="page-head">
         <div className="lead">
-          <span className="eyebrow">{s.title}</span>
-          <h1>{rec?.free.scope.name || "This scan"}</h1>
+          <h2>{s.title}</h2>
           <p className="sub">{s.body}</p>
         </div>
         <Link to="/overview" className="btn ghost">Back to the summary</Link>

@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { cap, Finding, lang, REVIEW_LABEL, reviewOf, SEVERITIES, Status, STATUS_LABEL, USAGE_LABEL } from "../api";
-import { CodeView, Diff, Prose, QV, Sev, StatusChip } from "../components/ui";
+import { cap, Finding, lang, REVIEW_LABEL, reviewOf, SEV_COLOUR, SEVERITIES, Status, STATUS_LABEL, USAGE_LABEL } from "../api";
+import { CodeView, Diff, Icon, Prose, QV, Sev, StatusChip } from "../components/ui";
 import { downloadText, useJade } from "../store";
+
 
 const SEV_ORDER: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 
@@ -45,16 +46,16 @@ export default function Findings() {
   }).sort((a, b) => SEV_ORDER[a.data.severity] - SEV_ORDER[b.data.severity] || b.data.hndl_risk - a.data.hndl_risk || a.data.file.localeCompare(b.data.file)),
   [items, params]);
 
-  const sel = fid ? items.find((x) => x.id === fid) : undefined;
+  const active = (counts.open || 0) + (counts.needs_review || 0);
+  const statusTabs: [string, string, number][] = [["active", "Open", active], ...(["needs_review", "accepted", "dismissed", "false_positive", "rejected"] as Status[]).filter((s) => counts[s]).map((s) => [s, STATUS_LABEL[s], counts[s]] as [string, string, number]), ["all", "All", items.length]];
   const accepted = items.filter((x) => x.status === "accepted" && x.data.patch);
 
   return (
-    <div className="page">
+    <div className="page findings">
       <div className="page-head">
         <div className="lead">
-          <span className="eyebrow">Findings</span>
-          <h1>{bundle!.project.name}</h1>
-          <p className="sub">{rows.length} shown of {items.length} · {counts.needs_review || 0} need review · {counts.accepted || 0} fixes accepted</p>
+          <h2>Findings</h2>
+          <p className="sub soft">{rows.length} shown of {items.length} · {counts.needs_review || 0} need review · {counts.accepted || 0} fixes accepted · open a row to see the fix</p>
         </div>
         {accepted.length > 0 && (
           <button className="btn" onClick={() => {
@@ -64,65 +65,72 @@ export default function Findings() {
         )}
       </div>
 
-      <div className="row" style={{ marginBottom: 12 }}>
-        <div className="seg" role="tablist" aria-label="Severity">
-          <button className={!f.sev ? "on" : ""} onClick={() => setF("sev", "")}>All</button>
-          {SEVERITIES.map((s) => <button key={s} className={f.sev === s ? "on" : ""} onClick={() => setF("sev", s)}>{cap(s)}<span className="n">{sevCounts[s] || 0}</span></button>)}
-        </div>
-        <input className="search grow" style={{ minWidth: 200, maxWidth: 320 }} placeholder="Search file, system, algorithm" value={f.q} onChange={(e) => setF("q", e.target.value)} />
+      <div className="fx-meter" aria-hidden>
+        {SEVERITIES.map((s) => <i key={s} style={{ flexGrow: sevCounts[s] || 0, background: SEV_COLOUR[s] }} />)}
+        {!SEVERITIES.some((s) => sevCounts[s]) && <i style={{ flexGrow: 1 }} />}
       </div>
-      <div className="row" style={{ marginBottom: 16 }}>
-        <select value={f.status} onChange={(e) => setF("status", e.target.value)} aria-label="Status">
-          <option value="active">Open and needs review</option>
-          <option value="all">All statuses</option>
-          {(Object.keys(STATUS_LABEL) as Status[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]} ({counts[s] || 0})</option>)}
-        </select>
-        <select value={f.lang} onChange={(e) => setF("lang", e.target.value)} aria-label="Language">
-          <option value="">All languages and formats</option>
+      <div className="fx-sev" role="group" aria-label="Filter by severity">
+        <button aria-pressed={!f.sev} className={!f.sev ? "on" : ""} onClick={() => setF("sev", "")}>All <b>{SEVERITIES.reduce((n, s) => n + (sevCounts[s] || 0), 0)}</b></button>
+        {SEVERITIES.map((s) => (
+          <button key={s} aria-pressed={f.sev === s} className={f.sev === s ? "on" : ""} onClick={() => setF("sev", f.sev === s ? "" : s)}>
+            <i style={{ background: SEV_COLOUR[s] }} />{cap(s)} <b>{sevCounts[s] || 0}</b>
+          </button>
+        ))}
+      </div>
+
+      <div className="fx-tools">
+        <label className="search inv-search"><Icon.search /><input aria-label="Search findings" placeholder="Search file, system, algorithm" value={f.q} onChange={(e) => setF("q", e.target.value)} /></label>
+        <select className="fx-sel" value={f.lang} onChange={(e) => setF("lang", e.target.value)} aria-label="Language">
+          <option value="">All languages</option>
           {opts.langs.map((l) => <option key={l} value={l}>{lang(l)}</option>)}
         </select>
-        <select value={f.alg} onChange={(e) => setF("alg", e.target.value)} aria-label="Algorithm">
+        <select className="fx-sel" value={f.alg} onChange={(e) => setF("alg", e.target.value)} aria-label="Algorithm">
           <option value="">All algorithms</option>
           {opts.algs.map((a) => <option key={a} value={a}>{a}</option>)}
         </select>
-        <select value={f.qv} onChange={(e) => setF("qv", e.target.value)} aria-label="Quantum-vulnerable">
+        <select className="fx-sel" value={f.qv} onChange={(e) => setF("qv", e.target.value)} aria-label="Quantum-vulnerable">
           <option value="">Quantum-vulnerable: any</option>
           <option value="yes">Quantum-vulnerable: yes</option>
           <option value="no">Quantum-vulnerable: no</option>
         </select>
-        {[...params.keys()].length > 0 && <button className="btn ghost sm" onClick={() => setParams({}, { replace: true })}>Clear filters</button>}
+        {[...params.keys()].some((k) => k !== "status") && <button className="btn ghost sm" onClick={() => setParams(f.status === "active" ? {} : { status: f.status }, { replace: true })}>Clear</button>}
+        <span className="grow" />
+        <div className="ov-seg fx-status" role="group" aria-label="Status">
+          {statusTabs.map(([k, label, n]) => (
+            <button key={k} aria-pressed={f.status === k} className={f.status === k ? "on" : ""} onClick={() => setF("status", k === "active" ? "" : k)}>{label} {n}</button>
+          ))}
+        </div>
       </div>
 
-      <div className={sel ? "split" : ""}>
-        <div className="tablewrap" style={{ maxHeight: sel ? "calc(100vh - 120px)" : undefined }}>
-          <table className="t">
-            <thead><tr><th>Severity</th><th>Finding</th>{!sel && <th className="hide-sm">Algorithm</th>}{!sel && <th className="hide-sm">Usage</th>}{!sel && <th className="r hide-sm">HNDL</th>}<th className="hide-sm">Status</th></tr></thead>
-            <tbody>
-              {rows.map((x) => (
-                <tr key={x.id} className={`click ${x.id === fid ? "sel" : ""}`} onClick={() => nav(`/findings/${x.id}?${params}`)}>
-                  <td><Sev s={x.data.severity} /></td>
-                  <td style={{ minWidth: 200 }}>
-                    <div className="t1">{x.title}</div>
-                    <div className="t2 path" title={`${x.data.file}:${x.data.line_start}`}>{x.data.file}:{x.data.line_start}{mixed && <span className={`revtag rt-${reviewOf(x)}`}>{reviewOf(x) === "model" ? "Model" : "Rules"}</span>}</div>
-                    <div className="show-sm" style={{ marginTop: 6 }}><StatusChip s={x.status} /></div>
-                  </td>
-                  {!sel && <td className="hide-sm"><span style={{ fontWeight: 600, color: "var(--carbon)" }}>{x.data.algorithm}</span>{x.data.key_size ? <span className="mono xs muted"> {x.data.key_size}</span> : null}{x.data.quantum_vulnerable ? <span className="chip qv" style={{ marginLeft: 8, padding: "0 7px", fontSize: 10.5 }}>QV</span> : null}</td>}
-                  {!sel && <td className="small hide-sm">{USAGE_LABEL[x.data.usage]}</td>}
-                  {!sel && <td className="r num hide-sm">{x.data.hndl_risk}</td>}
-                  <td className="hide-sm"><StatusChip s={x.status} /></td>
-                </tr>
-              ))}
-              {rows.length === 0 && <tr><td colSpan={6} className="empty">Nothing matches these filters.</td></tr>}
-            </tbody>
-          </table>
-        </div>
-        {sel && <Detail key={sel.id} x={sel} onClose={() => nav(`/findings?${params}`)} />}
+      <div className="fx-list">
+        {rows.length > 0 && <div className="fx-cols" aria-hidden><span>Severity</span><span>Finding</span><span className="hide-sm">Algorithm</span><span className="hide-sm">Usage</span><span className="hide-sm">HNDL</span><span>Status</span><span /></div>}
+        {rows.map((x) => {
+          const open = x.id === fid;
+          return (
+            <div key={x.id} className={`fx-row ${open ? "open" : ""}`}>
+              <button className="fx-head" aria-expanded={open} onClick={() => nav(open ? `/findings?${params}` : `/findings/${x.id}?${params}`, { replace: true })}>
+                <span className="fx-sv"><Sev s={x.data.severity} /></span>
+                <span className="fx-t">
+                  <b>{x.title}</b>
+                  <code title={`${x.data.file}:${x.data.line_start}`}>{x.data.file}:{x.data.line_start}{mixed && <span className={`revtag rt-${reviewOf(x)}`}>{reviewOf(x) === "model" ? "Model" : "Rules"}</span>}</code>
+                </span>
+                <span className="fx-alg hide-sm"><b>{x.data.algorithm}</b>{x.data.key_size ? <code> {x.data.key_size}</code> : null}{x.data.quantum_vulnerable ? <span className="chip qv">QV</span> : null}</span>
+                <span className="fx-use hide-sm">{USAGE_LABEL[x.data.usage]}</span>
+                <span className="fx-h hide-sm" aria-label={`HNDL risk ${x.data.hndl_risk}`}>{x.data.hndl_risk}<i style={{ ["--w" as string]: `${x.data.hndl_risk}%` }} /></span>
+                <span className="fx-s"><StatusChip s={x.status} /></span>
+                <span className="fx-chev" aria-hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg></span>
+              </button>
+              {open && <Detail key={x.id} x={x} />}
+            </div>
+          );
+        })}
+        {rows.length === 0 && <div className="empty">Nothing matches these filters.</div>}
       </div>
     </div>
   );
 }
 
-function Detail({ x, onClose }: { x: Finding; onClose: () => void }) {
+function Detail({ x }: { x: Finding }) {
   const { bundle, setStatus, say } = useJade();
   const [reasonFor, setReasonFor] = useState<"dismissed" | "false_positive" | null>(null);
   const [reason, setReason] = useState("");
@@ -139,31 +147,10 @@ function Detail({ x, onClose }: { x: Finding; onClose: () => void }) {
   }
 
   return (
-    <div className="card detail">
-      <section>
-        <div className="row" style={{ alignItems: "flex-start" }}>
-          <div className="grow">
-            <div className="row" style={{ marginBottom: 8, gap: 6 }}><Sev s={d.severity} /><QV v={d.quantum_vulnerable} /><StatusChip s={x.status} /></div>
-            <h2>{x.title}</h2>
-            <div className="mono xs muted path" style={{ marginTop: 6 }}>{x.id} · {d.file}:{d.line_start}{d.line_end !== d.line_start ? `-${d.line_end}` : ""}</div>
-          </div>
-          <button className="btn sm" onClick={onClose} aria-label="Close">Close</button>
-        </div>
-      </section>
-      <section>
-        {src ? <CodeView lines={src} start={d.line_start} end={d.line_end} /> :
-          cert ? (
-            <dl className="kv">
-              <dt>Subject</dt><dd>{cert.subject}</dd>
-              <dt>Issuer</dt><dd>{cert.issuer}{cert.self_signed ? " (self-signed)" : ""}</dd>
-              <dt>Key</dt><dd className="mono">{cert.key_algorithm} {cert.key_size}{cert.curve ? ` (${cert.curve})` : ""}</dd>
-              <dt>Signature</dt><dd className="mono">{cert.signature_algorithm}</dd>
-              <dt>Valid</dt><dd className="mono">{String(cert.not_before).slice(0, 10)} to {String(cert.not_after).slice(0, 10)}</dd>
-              <dt>CA</dt><dd>{cert.is_ca ? "Yes" : "No"}</dd>
-            </dl>
-          ) : <div className="notice ok small">{x.extra?.private_key ? "Private key material. Jade does not open or display private keys." : `Source not shown for this ${d.category}.`} <span className="mono">{x.snippet}</span></div>}
-      </section>
-      <section>
+    <div className="fx-ex">
+      <div className="fx-l">
+        <div className="row" style={{ gap: 6, marginBottom: 12 }}><QV v={d.quantum_vulnerable} /><span className="mono xs muted path">{x.id} · {d.file}:{d.line_start}{d.line_end !== d.line_start ? `-${d.line_end}` : ""}</span></div>
+        <section>
         <div className="row" style={{ marginBottom: 8 }}>
           <h3 className="grow">Jade's explanation</h3>
           <span className={`chip review ${reviewOf(x) === "model" ? "blue" : "neutral"}`} title={reviewOf(x) === "rules" && x.extra?.review === "rules" ? "On a large scan the model reviews the most severe and most distinct findings first; this one keeps the rule engine's assessment." : undefined}><span className="dot" />{REVIEW_LABEL[reviewOf(x)]}</span>
@@ -183,12 +170,7 @@ function Detail({ x, onClose }: { x: Finding; onClose: () => void }) {
           : <p className="xs muted" style={{ marginTop: 12 }}>{x.source === "model" ? "Guard rails: " : ""}{x.model_note.replace(/[.\s]+$/, "")}.</p>)}
         {x.status_reason && x.status_reason !== x.model_note && <div className="notice ok small" style={{ marginTop: 8 }}>Status note: {x.status_reason}</div>}
       </section>
-      <section>
-        <h3>Suggested fix</h3>
-        <p style={{ marginTop: 6 }}><Prose text={d.suggested_fix} /></p>
-        {d.patch ? <div style={{ marginTop: 10 }}><Diff patch={d.patch} /></div> : <p className="xs muted" style={{ marginTop: 8 }}>No automatic patch for this finding; the change needs design work.</p>}
-      </section>
-      <section>
+        <section>
         {reasonFor ? (
           <div style={{ display: "grid", gap: 8 }}>
             <label className="small" style={{ fontWeight: 700, color: "var(--carbon)" }}>{reasonFor === "dismissed" ? "Why dismiss this finding?" : "Why is this a false positive?"}</label>
@@ -205,6 +187,27 @@ function Detail({ x, onClose }: { x: Finding; onClose: () => void }) {
         )}
         <p className="xs muted" style={{ marginTop: 10 }}>Changes are kept in this browser and update the risk, plan inputs and reports.</p>
       </section>
+      </div>
+      <div className="fx-r">
+      <section>
+        {src ? <CodeView lines={src} start={d.line_start} end={d.line_end} /> :
+          cert ? (
+            <dl className="kv">
+              <dt>Subject</dt><dd>{cert.subject}</dd>
+              <dt>Issuer</dt><dd>{cert.issuer}{cert.self_signed ? " (self-signed)" : ""}</dd>
+              <dt>Key</dt><dd className="mono">{cert.key_algorithm} {cert.key_size}{cert.curve ? ` (${cert.curve})` : ""}</dd>
+              <dt>Signature</dt><dd className="mono">{cert.signature_algorithm}</dd>
+              <dt>Valid</dt><dd className="mono">{String(cert.not_before).slice(0, 10)} to {String(cert.not_after).slice(0, 10)}</dd>
+              <dt>CA</dt><dd>{cert.is_ca ? "Yes" : "No"}</dd>
+            </dl>
+          ) : <div className="notice ok small">{x.extra?.private_key ? "Private key material. Jade does not open or display private keys." : `Source not shown for this ${d.category}.`} <span className="mono">{x.snippet}</span></div>}
+      </section>
+      <section>
+        <h3>Suggested fix</h3>
+        <p style={{ marginTop: 6 }}><Prose text={d.suggested_fix} /></p>
+        {d.patch ? <div style={{ marginTop: 10 }}><Diff patch={d.patch} /></div> : <p className="xs muted" style={{ marginTop: 8 }}>No automatic patch for this finding; the change needs design work.</p>}
+      </section>
+      </div>
     </div>
   );
 }
