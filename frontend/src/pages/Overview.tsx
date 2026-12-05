@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
-import { Bundle, cap, PROVIDER_LABEL, reviewOf, SEV_COLOUR, SEVERITIES, shortCommit, shortModel, TRUNC_LABEL } from "../api";
+import { Bundle, cap, PROVIDER_LABEL, SEV_COLOUR, SEVERITIES, shortCommit, shortModel, TRUNC_LABEL } from "../api";
 import { CertInventory } from "../components/CertInventory";
 import FreeOverview from "./FreeOverview";
 import { CardData, ReadinessCard, ReadinessCardSkeleton } from "../components/ReadinessCard";
 import { heat, Ring, Sev } from "../components/ui";
 import { useJade } from "../store";
+import { JadeFullCard } from "../components/Jade";
 
 function Skeleton({ card }: { card?: CardData | null }) {
   return (
@@ -40,7 +41,7 @@ export default function Overview() {
     basis: importBasis(bundle),
   } : {
     grade, score, kind: /\(sample\)/i.test(bundle.project.name) || bundle.project.source_type === "sample" ? "Sample codebase" : "Uploaded archive", name: bundle.project.name.replace(" (sample)", ""), date: new Date(bundle.created_at * 1000),
-    meta: [["Files read", String(sc.files_scanned)], ["Review", sc.model_used ? `Rules and ${shortModel(sc.model_name)}` : "Rule engine"]],
+    meta: [["Files read", String(sc.files_scanned)], ["Review", bundle.jade?.online ? "Rules and Jade v1" : "Rule engine"]],
     basis: "Weighted by the severity of open findings.",
   };
   if (!derived) return <Skeleton card={site ? cardFor(site.grade, site.score) : null} />;
@@ -51,13 +52,6 @@ export default function Overview() {
   const hndlItems = active.filter((f) => f.data.quantum_vulnerable && ["key_exchange", "encryption"].includes(f.data.usage));
   const hndlAvg = hndlItems.length ? Math.round(hndlItems.reduce((n, f) => n + f.data.hndl_risk, 0) / hndlItems.length) : 0;
   const atRisk = risk.systems.filter((s) => s.mosca_at_risk);
-  const byModel = bundle.findings.filter((f) => f.source === "model").length;
-  const ruleReviewed = sc.model_used ? bundle.findings.filter((f) => f.status !== "rejected" && reviewOf(f) === "rules").length : 0;
-  const guarded = bundle.findings.filter((f) => f.source === "model" && f.model_note).length;
-  const needsReview = bundle.findings.filter((f) => f.status === "needs_review").length;
-  const modelRows = bundle.findings.filter((f) => f.source === "model");
-  const expRule = modelRows.filter((f) => (f.model_note || "").includes("rule explanation used")).length;
-  const fixRule = modelRows.filter((f) => (f.model_note || "").includes("rule fix used")).length;
   const plan = bundle.plan;
   const dur = sc.finished_at && sc.started_at ? Math.round(sc.finished_at - sc.started_at) : 0;
 
@@ -148,43 +142,8 @@ export default function Overview() {
           </div>
         </div>
 
-        {/* Model status */}
-        <div className="card c5 ink">
-          <div className="ttl"><h3 style={{ color: "#FBF8F3" }}>Model review</h3><span className={`chip ${sc.model_used ? "ok" : "amber"}`}><span className="dot" />{sc.model_used ? "On" : "Off"}</span></div>
-          {sc.model_used ? (
-            <>
-              <p className="mono small" style={{ color: "#E9DFD1", wordBreak: "break-all" }}>{shortModel(sc.model_name)}</p>
-              <div className="bento" style={{ gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 10, marginTop: 14 }}>
-                {([["Reviewed", byModel], ["Guard-rail edits", guarded], ["Need review", needsReview]] as [string, number][]).map(([k, v]) => (
-                  <div key={k} className="stat"><span className="v" style={{ color: "#FBF8F3", fontSize: 28 }}>{v}</span><span className="k xs" style={{ color: "#BFB3A2" }}>{k}</span></div>
-                ))}
-              </div>
-              <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
-                {([["Explanations in the model's words", byModel - expRule], ["Fixes in the model's words", byModel - fixRule]] as [string, number][]).map(([k, v]) => (
-                  <div key={k} style={{ display: "grid", gridTemplateColumns: "1fr 40px", gap: 10, alignItems: "center" }}>
-                    <div><div className="xs" style={{ color: "#E9DFD1", fontWeight: 600 }}>{k}</div>
-                      <div style={{ height: 6, borderRadius: 999, background: "rgba(255,255,255,.12)", marginTop: 5, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${byModel ? (Math.max(0, v) / byModel) * 100 : 0}%`, background: "#6FAE86", borderRadius: 999 }} /></div></div>
-                    <span className="num xs" style={{ color: "#FBF8F3", textAlign: "right" }}>{Math.max(0, v)}</span>
-                  </div>
-                ))}
-              </div>
-              {ruleReviewed > 0 && <p className="xs" style={{ color: "#E9DFD1", marginTop: 12 }}><b>{ruleReviewed}</b> further findings are rule-reviewed: on a large scan the model reviews the most severe and most distinct findings first.</p>}
-              <p className="xs" style={{ color: "#BFB3A2", marginTop: 12 }}>Identity, quantum vulnerability and figures stay with the rule engine. The model judges context and writes the explanation where it passes the checks.</p>
-            </>
-          ) : (
-            <>
-              <p className="small" style={{ color: "#E9DFD1" }}>This scan used the rule engine's assessment only. Every finding still carries Jade's explanation, fix and, where one exists, a patch.</p>
-              <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
-                {["The server sets a model key (FIREWORKS_API_KEY or JADE_MODEL_API_KEY).", "Run the scan again with \"Review findings with the model\" on.", "Each candidate is reviewed in context, inside the same guard rails."].map((t, i) => (
-                  <div key={i} className="row" style={{ gap: 10, flexWrap: "nowrap", alignItems: "flex-start" }}>
-                    <span className="num xs" style={{ width: 22, height: 22, borderRadius: "50%", border: "1px solid rgba(251,248,243,.3)", display: "grid", placeItems: "center", color: "#FBF8F3", flexShrink: 0 }}>{i + 1}</span>
-                    <span className="small" style={{ color: "#CDBFAE" }}>{t}</span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+        {/* Jade model */}
+        <JadeFullCard j={bundle.jade} />
 
         {/* CBOM */}
         <div className="card c5">

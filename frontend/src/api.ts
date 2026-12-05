@@ -63,7 +63,7 @@ export interface FreeView {
     website?: { domain: string; certificates_in_ct_logs?: number | null; ct_status?: string | null; checks?: number };
     import?: { kind: string; format: string; components: number; crypto_assets: number; crypto_libraries?: number };
   };
-  top_findings: FreeFinding[]; locked_sections: string[]; note: string;
+  top_findings: FreeFinding[]; locked_sections: string[]; note: string; jade?: JadeFree;
 }
 export interface Entitlement { mode: "dev" | "enforced"; scan_id: string; unlocked: boolean; locked_sections?: string[] }
 /** What the browser keeps for one result: the free view, the sealed full result and (once unlocked) the token. */
@@ -76,7 +76,7 @@ export interface Bundle {
   v: number; site?: Site & { ct?: CTInventory }; repo?: RepoMeta; import?: ImportMeta;
   project: { id: string; name: string; source_type: string; created_at: number; git_branch?: string | null; git_commit?: string | null };
   scan: Scan; findings: Finding[]; systems: SystemRow[]; plan: PlanData | null; sources: Record<string, string[]>;
-  years_to_crqc: number; created_at: number;
+  years_to_crqc: number; created_at: number; jade?: JadeResult;
 }
 
 export interface Readiness { score: number; grade: string; open: number; by_severity: Record<Severity, number>; quantum_vulnerable: number; post_quantum_assets: number }
@@ -102,7 +102,22 @@ export interface Info {
   limits: { upload_mb: number; request_body_mb: number; scans_per_hour: number; time_budget_s: number; site_scans_per_hour?: number; repo_scans_per_hour?: number; repo_archive_mb?: number; repo_max_files?: number };
   samples?: { id: string; name: string; blurb: string; download: string | null; available: boolean }[];
   network: { offline_mode: boolean; allowed_host: string | null; blocked_attempts: number; model_requests: number };
+  jade?: { configured: boolean; online: boolean; name: string };
 }
+
+export interface JadeExplained { id: string; title: string; file: string; line: number; severity: string; algorithm?: string; text: string }
+export interface JadeCounts { rule_findings: number; jade_findings: number; both: number; jade_only: number; rules_only: number; ungrounded_dropped: number }
+export interface JadeFree { online: boolean; name?: string; notice?: string | null; counts?: JadeCounts; seconds?: number; calls?: { label?: string; ok?: boolean; seconds?: number; tokens?: number }[];
+  explained?: JadeExplained[]; cbom_valid?: boolean; hndl_systems?: number; patch?: boolean }
+export interface JadeResult {
+  online: boolean; name?: string; notice?: string; seconds: number; counts: JadeCounts; calls: { task: string; label?: string; ok?: boolean; seconds?: number; tokens?: number }[];
+  agreement: { file: string; line: number; algorithm: string; key_size?: number | null; severity?: string; jade_severity?: string | null; source: "both" | "jade" | "rules" }[];
+  explained?: JadeExplained[]; certificates?: { subject_cn?: string; key_algorithm?: string; key_size?: number; quantum_vulnerable?: boolean }[];
+  cbom?: { present: boolean; valid: boolean; error?: string | null; components?: { name: string; assetType?: string; primitive?: string; level?: number }[]; document?: string; truncated?: boolean };
+  hndl?: { ranking: { rank: number; system: string; score?: number | null }[]; assumptions?: { lifetime: number; migration: number } };
+  patch?: { target: string; found: boolean; diff: string };
+}
+export interface CheckoutResult { ok: boolean; receipt: string; plan: string; pro_until: number; unlock?: { token: string; scan_id: string } }
 
 export class LockedError extends Error {}
 export class PaywallError extends Error {}

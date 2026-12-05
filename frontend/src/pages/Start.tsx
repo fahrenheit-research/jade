@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { shortModel } from "../api";
+import { JadeStatus } from "../components/Jade";
 import { Seal } from "../components/brand";
 import { Icon, InkProgress, Tick } from "../components/ui";
 import { useJade } from "../store";
@@ -66,7 +66,7 @@ export default function Start() {
   const { info, scan, startScan, recent, openRecent, say } = useJade();
   const nav = useNavigate();
   const keyOk = !!info?.model.key_configured;
-  const [useModel, setUseModel] = useState(true);
+  const [useModel] = useState(true);
   const [text, setText] = useState("");
   const [ref, setRef] = useState("");
   const [token, setToken] = useState("");
@@ -198,11 +198,7 @@ export default function Start() {
             )}
             <div className="omni-foot">
               <p className={`hint ${kind === "unknown" ? "warn" : ""}`} aria-live="polite">{prep || hint}</p>
-              <span className={`toggle ${model ? "on" : ""} ${!keyOk ? "off-disabled" : ""}`} role="switch" aria-checked={model} aria-disabled={!keyOk} tabIndex={keyOk ? 0 : -1}
-                title={keyOk ? `Each finding is reviewed by ${shortModel(info?.model.name)}` : "No model key is configured, so scans use the rule engine only"}
-                onClick={() => keyOk && setUseModel(!useModel)} onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (keyOk) setUseModel(!useModel); } }}>
-                <span className="sw" />Model review
-              </span>
+              <JadeStatus />
             </div>
           </form>
         )}
@@ -229,7 +225,7 @@ export default function Start() {
           </div>
           <div className="row small muted" style={{ justifyContent: "space-between" }}>
             <span className="num">{scan.files_found} files · {scan.candidates} candidates · {scan.reviewed} reviewed</span>
-            <span>{scan.model ? `Model: ${shortModel(scan.model)}` : "Rule engine only"}</span>
+            <span>{info?.jade?.online ? "Rule checks, then Jade v1" : "Rule checks only (model offline)"}</span>
           </div>
           {scan.error && <div className="notice err">{scan.error}</div>}
           {scan.log.length > 0 && (

@@ -11,6 +11,7 @@ import Reports from "./pages/Reports";
 import Risk from "./pages/Risk";
 import Settings from "./pages/Settings";
 import Local from "./pages/Local";
+import ApiAccess from "./pages/ApiAccess";
 import { LockedPage } from "./components/Locked";
 import Start from "./pages/Start";
 import { useJade } from "./store";
@@ -25,7 +26,7 @@ function Top() {
     <header className="topbar">
       <div className="in">
         <Link to="/" className="brandlink" aria-label="Jade, new scan"><Lockup size={28} /></Link>
-        {has && !onStart && loc.pathname !== "/local" ? (
+        {has && !onStart && loc.pathname !== "/local" && loc.pathname !== "/api-access" ? (
           <nav className="navtabs" aria-label="Results">
             {nav("/overview", "Overview")}
             {nav("/findings", "Findings")}
@@ -36,6 +37,7 @@ function Top() {
           </nav>
         ) : <span className="grow" />}
         <div className="right">
+          {loc.pathname !== "/api-access" && <Link to="/api-access" className="btn ghost sm">API access</Link>}
           {onStart && has && !scan.running && <Link to="/overview" className="btn ghost sm">Last result <Icon.arrow /></Link>}
           {!onStart && <Link to="/" className="btn sm" aria-disabled={scan.running}>{scan.running ? "Scanning" : "New scan"}</Link>}
         </div>
@@ -66,12 +68,13 @@ export default function App() {
           <Route path="/reports" element={<Need full="reports"><Reports /></Need>} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/local" element={<Local />} />
+          <Route path="/api-access" element={<ApiAccess />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
       <footer className="foot">
         <span>Jade gives readiness assessment and guidance only.</span>
-        <span className="row" style={{ gap: 16 }}><Link to="/local">Run Jade locally</Link><Link to="/settings"><Icon.lock /> Access and model</Link><a href="/">About Jade</a><span>Fahrenheit Research</span></span>
+        <span className="row" style={{ gap: 16 }}><Link to="/local">Run Jade locally</Link><Link to="/api-access">API access</Link><Link to="/settings"><Icon.lock /> Access and model</Link><a href="/">About Jade</a><span>Fahrenheit Research</span></span>
       </footer>
       {toast && <div className="toast" role="status">{toast}</div>}
     </>

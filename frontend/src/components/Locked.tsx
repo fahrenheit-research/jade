@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useJade } from "../store";
 import { Icon } from "./ui";
+import { Checkout } from "./Jade";
 
 /** What each locked part of the full report holds, in the words used on the free view. */
 export const SECTIONS: Record<string, { title: string; body: string; rows: number }> = {
@@ -64,12 +65,13 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
       <div className="u-body">
         <span className="eyebrow plain">Full report</span>
         <h2>Unlock the full report</h2>
-        <p>All findings with fixes and patches, the cryptographic inventory and CBOM, the library upgrade path, the migration plan and the board and engineering PDFs.</p>
+        <p>All findings with fixes and patches, Jade model analysis in full, the cryptographic inventory and CBOM, the library upgrade path, the migration plan and the board and engineering PDFs.</p>
         <div className="u-actions">
-          <button className="btn primary lg" onClick={() => setSoon(true)} aria-describedby="u-soon">Unlock the full report <Icon.arrow /></button>
+          <button className="btn primary lg" onClick={() => setSoon(true)} aria-describedby="u-soon">Unlock full report <Icon.arrow /></button>
           {!open && rec && <button className="linkbtn" onClick={() => setOpen(true)}>Team unlock</button>}
         </div>
-        <p id="u-soon" className={`u-soon ${soon ? "on" : ""}`} aria-live="polite">{soon ? "Online payment is coming soon. Until then, Fahrenheit Research can unlock a report for you." : "Online payment is coming soon."}</p>
+        <p id="u-soon" className="u-soon on">Jade Pro, USD 49 per month. Beta checkout in test mode: no real payment is taken.</p>
+        {soon && <Checkout onClose={() => setSoon(false)} />}
         {open && (
           <form className="u-team" onSubmit={go}>
             <label className="xs muted" htmlFor="u-pin">Team unlock for this scan</label>

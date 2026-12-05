@@ -3,6 +3,7 @@ import { LockedCard, UnlockPanel } from "../components/Locked";
 import { CardData, ReadinessCard } from "../components/ReadinessCard";
 import { Sev } from "../components/ui";
 import { useJade } from "../store";
+import { JadeFreeCard } from "../components/Jade";
 import { repoBadges } from "./Overview";
 
 function cardFromFree(f: FreeView, date: Date): CardData {
@@ -31,7 +32,7 @@ function cardFromFree(f: FreeView, date: Date): CardData {
   const sample = s.source_type === "sample" || /\(sample\)/i.test(s.name);
   return {
     grade: f.grade, score: f.score, kind: sample ? "Sample codebase" : "Uploaded archive", name: s.name.replace(" (sample)", ""), date,
-    meta: [["Files read", String(s.files_scanned)], ["Review", s.model_used ? "Rules and model" : "Rule engine"]],
+    meta: [["Files read", String(s.files_scanned)], ["Review", s.model_used ? "Rules and Jade v1" : "Rule engine"]],
     basis: "Weighted by the severity of open findings.",
   };
 }
@@ -49,7 +50,7 @@ export default function FreeOverview() {
     <div className="page free">
       <ReadinessCard data={cardFromFree(f, new Date(rec.created_at * 1000))} />
       <div className="statline" aria-label="Summary">
-        {([["Findings", s.findings], ["Quantum-vulnerable", s.quantum_vulnerable], ["Systems", s.systems], [isSite ? "Checks" : isImport ? "Components" : "Files read", isSite ? s.website?.checks || "TLS" : isImport ? s.import!.components : s.files_scanned], ["Review", s.model_used ? "Model" : "Rule engine"]] as [string, number | string][]).map(([k, v]) => (
+        {([["Findings", s.findings], ["Quantum-vulnerable", s.quantum_vulnerable], ["Systems", s.systems], [isSite ? "Checks" : isImport ? "Components" : "Files read", isSite ? s.website?.checks || "TLS" : isImport ? s.import!.components : s.files_scanned], ["Review", s.model_used ? "Rules and Jade" : "Rule engine"]] as [string, number | string][]).map(([k, v]) => (
           <div key={k}><b className="num">{v}</b><span>{k}</span></div>
         ))}
       </div>
@@ -95,6 +96,8 @@ export default function FreeOverview() {
           <p className="xs muted" style={{ marginTop: 14 }}>{s.findings} findings across {s.systems} {s.systems === 1 ? "system" : "systems"}. {f.note}</p>
         </div>
       </div>
+
+      <div className="bento" style={{ marginTop: 16 }}><JadeFreeCard j={f.jade} /></div>
 
       <div className="sect-head"><h2>In the full report</h2><span className="xs muted">{f.locked_sections.length ? "Locked for this scan" : ""}</span></div>
       <div className="bento">

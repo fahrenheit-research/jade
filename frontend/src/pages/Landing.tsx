@@ -175,12 +175,13 @@ export default function Landing() {
                 <h3>Everything your teams need to act</h3>
                 <ul>
                   <li><Check />Every finding, with location and explanation</li>
+                  <li><Check />Jade model analysis: its own findings, CBOM and risk ranking</li>
                   <li><Check />Cryptographic bill of materials (CBOM)</li>
                   <li><Check />Library upgrade path to quantum-safe versions</li>
                   <li><Check />Phased migration plan with suggested fixes</li>
                   <li><Check />Board and engineering reports as PDF</li>
                 </ul>
-                <span className="btn soon" aria-disabled="true">Online payment coming soon</span>
+                <span className="btn soon" aria-disabled="true">Jade Pro: test-mode checkout in the beta</span>
               </div>
             </div>
           </div>

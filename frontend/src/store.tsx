@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { api, Bundle, Derived, importBom, Info, openFull, PlanData, postDownload, ResultEvent, ResultRec, saveBlob, ScanBody, ScanEvent, setUnlockToken, Status, streamScan, SystemRow, Timelines } from "./api";
+import { api, Bundle, Derived, importBom, Info, openFull, PlanData, postDownload, ResultEvent, ResultRec, saveBlob, ScanBody, ScanEvent, setUnlockToken, Status, streamScan, SystemRow, Timelines, CheckoutResult } from "./api";
 import { kv } from "./idb";
 
 export interface ScanState {
@@ -15,6 +15,7 @@ interface Ctx {
   hydrated: boolean; bundle: Bundle | null; derived: Derived | null; deriving: boolean; recent: Recent[];
   /** The result on screen: free view and sealed blob. `bundle` is set only once the full view is unlocked (or in dev mode). */
   rec: ResultRec | null; unlocked: boolean; teamUnlock: (pin: string) => Promise<void>;
+  pro: boolean; payUnlock: () => Promise<CheckoutResult>; applyUnlock: (token: string) => Promise<void>;
   scan: ScanState; startScan: (opts: { source: "sample" | "upload" | "site" | "git" | "sbom" | "cbom"; sample?: string; sampleName?: string; target?: string; url?: string; ref?: string; token?: string; username?: string; file?: Blob; fileName?: string; useModel: boolean }) => Promise<boolean>;
   timelines: Timelines | null;
   setStatus: (ids: string[], status: Status, reason?: string | null) => void;
@@ -50,6 +51,8 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
 
   const say = useCallback((m: string) => { setToast(m); window.setTimeout(() => setToast((t) => (t === m ? "" : t)), 3600); }, []);
 
+  const [pro, setPro] = useState(false);
+  useEffect(() => { api.get<{ pro: boolean }>("/api/hosted/pro").then((r) => setPro(!!r.pro)).catch(() => {}); }, [locked]);
   const refreshInfo = useCallback(() => { api.get<Info>("/api/hosted/info").then(setInfo).catch(() => {}); }, []);
 
   useEffect(() => {
@@ -175,6 +178,12 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
         });
       }
       await accept(ev, label);
+      if (!ev.bundle && ev.free && ev.sealed && pro) { // Jade Pro (test mode) opens every new scan in full
+        try {
+          const t = await api.post<{ token: string }>("/api/hosted/pro/token", { scan_id: ev.free.scan_id });
+          await unlockWith({ scan_id: ev.free.scan_id, free: ev.free, sealed: ev.sealed, token: null, mode: "enforced", created_at: Date.now() / 1000 }, t.token);
+        } catch { setPro(false); }
+      }
       setScan((s) => ({ ...s, running: false, phase: "done", elapsed: s.elapsed || (Date.now() - t0) / 1000 }));
       return true;
     } catch (e: any) {
@@ -182,6 +191,26 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
   };
+
+  /** Open the sealed full result of `r` with an unlock token and keep it. */
+  const unlockWith = async (r: ResultRec, token: string) => {
+    const rec = r;
+    const b = await openFull(rec.sealed, token);
+    const nr = { ...rec, token };
+    setUnlockToken(token);
+    setRec(nr); await kv.set(`rec:${rec.scan_id}`, nr);
+    setDerived(null); setBundle(b); await kv.set(`bundle:${rec.scan_id}`, b);
+    const list = ((await kv.get<Recent[]>("recent")) || []).map((x) => (x.id === rec.scan_id ? { ...x, locked: false } : x));
+    await kv.set("recent", list); setRecent(list);
+  };
+
+  /** Dummy checkout (test mode): the server sets the Jade Pro entitlement and returns a token for this scan. No card data is sent. */
+  const payUnlock = async () => {
+    const res = await api.post<CheckoutResult>("/api/hosted/checkout", { plan: "pro", scan_id: rec?.scan_id });
+    setPro(true);
+    return res;
+  };
+  const applyUnlock = async (token: string) => { if (rec) await unlockWith(rec, token); };
 
   /** Admin unlock (PIN-protected): mint a token for this scan, then open the sealed full result with it. */
   const teamUnlock = async (pin: string) => {
@@ -237,8 +266,8 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Ctx>(() => ({
     info, locked, setLocked, refreshInfo, hydrated, bundle, derived, deriving, recent, scan, startScan, setStatus, setSystem, setYears,
-    regeneratePlan, report, cbom, openRecent, forget, toast, say, timelines, rec, unlocked: !!bundle, teamUnlock,
-  }), [info, locked, hydrated, bundle, rec, derived, deriving, recent, scan, toast, timelines]);
+    regeneratePlan, report, cbom, openRecent, forget, toast, say, timelines, rec, unlocked: !!bundle, teamUnlock, pro, payUnlock, applyUnlock,
+  }), [info, locked, hydrated, bundle, rec, derived, deriving, recent, scan, toast, timelines, pro]);
 
   return <C.Provider value={value}>{children}</C.Provider>;
 }
