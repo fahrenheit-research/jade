@@ -3172,3 +3172,49 @@ html.console .btn.u-pay.is-busy:disabled { background: #2A2C33 !important; color
   .ph-line i { animation: none; left: 0; width: 100%; opacity: .5; }
   .ph-bar i { animation: none; width: 60%; }
 }
+
+/* ---------------------------------------------------------------- hand-off animation, richer pass */
+.ph { background: radial-gradient(1200px 600px at 50% 40%, rgba(246, 246, 244, .7), rgba(236, 235, 231, .86)); }
+.ph-card { position: relative; overflow: hidden; }
+.ph-card::before { content: ""; position: absolute; inset: -40% -20% auto; height: 220px; background: radial-gradient(closest-side, rgba(44, 108, 68, .10), transparent); pointer-events: none; animation: ph-glow 3.2s ease-in-out infinite alternate; }
+@keyframes ph-glow { from { transform: translateX(-12%); } to { transform: translateX(12%); } }
+/* content arrives in sequence */
+.ph-card > * { animation: ph-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+.ph-card > .ph-path { animation-delay: .05s; }
+.ph-card > h2 { animation-delay: .12s; }
+.ph-card > p:not(.ph-foot) { animation-delay: .18s; }
+.ph-card > .ph-item { animation-delay: .24s; }
+.ph-card > .ph-bar { animation-delay: .3s; }
+.ph-card > .ph-foot { animation-delay: .36s; }
+@keyframes ph-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* nodes */
+.ph-node { position: relative; width: 48px; height: 48px; background: #fff; box-shadow: 0 1px 2px rgba(20, 19, 17, .06); }
+.ph-mark { animation: ph-breathe 2.4s ease-in-out infinite; }
+@keyframes ph-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(44, 108, 68, .18), 0 1px 2px rgba(20, 19, 17, .06); } 50% { box-shadow: 0 0 0 7px rgba(44, 108, 68, 0), 0 1px 2px rgba(20, 19, 17, .06); } }
+.ph-target { border-color: #CFE0D4; color: #1F5E3B; }
+.ph-ring { position: absolute; inset: -1px; border-radius: 50%; border: 1.5px solid rgba(44, 108, 68, .45); animation: ph-ripple 2s cubic-bezier(.2, .6, .3, 1) infinite; pointer-events: none; }
+.ph-ring.r2 { animation-delay: 1s; }
+@keyframes ph-ripple { from { transform: scale(1); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
+/* lock shackle clicks shut, then holds */
+.ph-shackle { transform-box: fill-box; transform-origin: center bottom; animation: ph-shackle 2.4s cubic-bezier(.5, 0, .2, 1) infinite; }
+@keyframes ph-shackle { 0%, 15% { transform: translateY(-2.5px); } 35%, 100% { transform: translateY(0); } }
+/* travelling packets along the path */
+.ph-line { width: 84px; height: 2px; background: repeating-linear-gradient(90deg, #E2E1DC 0 4px, transparent 4px 8px); overflow: visible; }
+.ph-line i { top: 50%; left: 0; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #2C6C44; box-shadow: 0 0 8px rgba(44, 108, 68, .55); opacity: 0; animation: ph-packet 1.5s cubic-bezier(.45, 0, .55, 1) infinite; }
+.ph-line i:nth-child(2) { animation-delay: .5s; }
+.ph-line i:nth-child(3) { animation-delay: 1s; }
+@keyframes ph-packet { 0% { left: 0; opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1); } 85% { opacity: 1; transform: scale(1); } 100% { left: calc(100% - 6px); opacity: 0; transform: scale(.6); } }
+.ph.back .ph-line i { animation-name: ph-packet-back; }
+@keyframes ph-packet-back { 0% { left: calc(100% - 6px); opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1); } 85% { opacity: 1; transform: scale(1); } 100% { left: 0; opacity: 0; transform: scale(.6); } }
+/* progress bar with a moving sheen */
+.ph-bar { height: 4px; }
+.ph-bar i { position: relative; background: linear-gradient(90deg, #2C6C44, #2A2C33); overflow: hidden; }
+.ph-bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); transform: translateX(-100%); animation: ph-sheen 1.2s ease-in-out infinite; }
+@keyframes ph-sheen { to { transform: translateX(100%); } }
+.ph-item { border: 1px solid #EDECE8; }
+@media (prefers-reduced-motion: reduce) {
+  .ph-card > *, .ph-card::before, .ph-mark, .ph-ring, .ph-shackle, .ph-bar i::after { animation: none !important; }
+  .ph-ring { display: none; }
+  .ph-line i { animation: none; opacity: .6; }
+  .ph-line i:nth-child(1) { left: 20%; } .ph-line i:nth-child(2) { left: 46%; } .ph-line i:nth-child(3) { left: 72%; }
+}
