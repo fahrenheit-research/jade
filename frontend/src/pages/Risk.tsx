@@ -1,179 +1,169 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Sys } from "../api";
-import { Seal } from "../components/brand";
-import { heat, Sev } from "../components/ui";
+import { Badge, Card, I, Note, PageTitle, Pager, SevBadge, Stat, Stats, Tabs } from "../components/kit";
 import { useJade } from "../store";
 import { DeriveWait } from "../components/DeriveWait";
 import { Select } from "../components/Select";
 
-const PER_PAGE = 10;
-
-// first, last and the pages around the current one; -1 marks a gap
-function pageList(cur: number, n: number): number[] {
-  if (n <= 7) return Array.from({ length: n }, (_, i) => i);
-  const keep = new Set([0, n - 1, cur - 1, cur, cur + 1].filter((x) => x >= 0 && x < n));
-  if (cur <= 2) [1, 2, 3].forEach((x) => keep.add(x));
-  if (cur >= n - 3) [n - 4, n - 3, n - 2].forEach((x) => keep.add(x));
-  const out: number[] = [];
-  [...keep].sort((a, b) => a - b).forEach((x, i, a) => { if (i && x - a[i - 1] > 1) out.push(-1); out.push(x); });
-  return out;
-}
-
 const EXPOSURE = [[25, "Internal"], [60, "Partner-facing"], [100, "Internet-facing"]] as const;
+const GRADE_BADGE: Record<string, string> = { A: "ok", B: "ok", C: "warn", D: "warn", E: "sev-high", F: "fail" };
+const PER = 10;
+/** Risk shade for small squares and bars: deeper red as the score rises. */
+const shade = (v: number) => (v >= 80 ? "#B23A26" : v >= 65 ? "#C8643B" : v >= 50 ? "#D99A80" : v >= 35 ? "#E6C2B3" : "#D9D7D2");
+
+type SortKey = "name" | "open_findings" | "hndl" | "lifetime_years" | "exposure" | "effort" | "overall" | "mosca_at_risk";
 
 export default function Risk() {
   const { bundle, derived, deriving, setSystem, setYears } = useJade();
   const [years, setY] = useState(String(bundle!.years_to_crqc || 10));
-  const [rp, setRp] = useState(0);
+  const [tab, setTab] = useState<"systems" | "findings">("systems");
+  const [sort, setSort] = useState<[SortKey, 1 | -1]>(["overall", -1]);
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const [fp, setFp] = useState(0);
   useEffect(() => setY(String(bundle!.years_to_crqc || 10)), [bundle!.years_to_crqc]);
-  if (!derived) return <DeriveWait loading={<div className="page fr"><div className="empty">Working out the risk</div></div>} />;
+  if (!derived) return <DeriveWait loading={<div className="page"><div className="empty">Working out the risk</div></div>} />;
   const data = derived.risk;
-  const r = data.readiness;
-  const total = data.ranked.length;
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
-  const pg = Math.min(rp, pages - 1);
-  const shown = data.ranked.slice(pg * PER_PAGE, pg * PER_PAGE + PER_PAGE);
-  const cols = "minmax(170px,1.6fr) repeat(4, minmax(92px,1fr)) minmax(80px,.8fr) 96px";
+  const r = bundle!.site ? { ...data.readiness, grade: bundle!.site.grade, score: bundle!.site.score } : data.readiness;
   const crqc = bundle!.years_to_crqc || 10;
-  const atRisk = data.systems.filter((s) => s.mosca_at_risk).length;
-  const longest = Math.max(crqc, ...data.systems.map((s) => s.lifetime_years + s.migration_years));
-  const scale = Math.max(20, Math.ceil((longest * 1.15) / 5) * 5);
-  const step = scale <= 20 ? 5 : scale <= 50 ? 10 : 20;
-  const ticks = Array.from({ length: Math.floor(scale / step) + 1 }, (_, i) => i * step);
-  // the sum label sits after the bar, or after the dashed line when the bar stops short of it, so the two never collide
-  const crqcPct = (crqc / scale) * 100;
-  const labelAt = (end: number) => {
-    const at = end < crqcPct ? crqcPct : end;
-    return at > 70 && end > crqcPct ? { right: `calc(${100 - Math.min(end, 100)}% + 10px)` } : { left: `calc(${at}% + 10px)` };
-  };
+  const sys = data.systems;
+  const atRisk = sys.filter((s) => s.mosca_at_risk).length;
+  const harvest = sys.filter((s) => s.hndl >= 70).length;
+  const top = data.ranked[0];
+  const name = bundle!.site?.domain ?? bundle!.repo?.name ?? bundle!.project.name;
+  const openN = data.ranked.length;
   const commit = (n: number) => { if (n >= 1 && n <= 40) { setY(String(n)); if (n !== bundle!.years_to_crqc) setYears(n); } else setY(String(crqc)); };
+  const sorted = [...sys].sort((a, b) => {
+    const [k, d] = sort;
+    const va = a[k] as number | string | boolean, vb = b[k] as number | string | boolean;
+    const c = typeof va === "string" ? va.localeCompare(vb as string) : Number(va) - Number(vb);
+    return c * d || b.overall - a.overall;
+  });
+  const rows = all ? sorted : sorted.slice(0, PER);
+  const fpages = Math.max(1, Math.ceil(openN / PER));
+  const fpg = Math.min(fp, fpages - 1);
+  const th = (k: SortKey, label: string, cls = "") => (
+    <th className={cls} aria-sort={sort[0] === k ? (sort[1] === 1 ? "ascending" : "descending") : "none"}>
+      <button type="button" className={`srt ${sort[0] === k ? "on" : ""}`} onClick={() => setSort([k, sort[0] === k ? (-sort[1] as 1 | -1) : k === "name" ? 1 : -1])}>
+        {label}<span aria-hidden>{sort[0] === k ? (sort[1] === 1 ? "↑" : "↓") : "↕"}</span>
+      </button>
+    </th>
+  );
+
   return (
-    <div className="page fr risk2">
-      <div className="rk-head">
-        <div>
-          <h1>Risk</h1>
-          <p>Harvest-now-decrypt-later exposure, data lifetime, internet exposure and effort to change, per system.</p>
-          {deriving && <span className="chip amber" style={{ marginTop: 12 }}><span className="dot" />Updating</span>}
-        </div>
-        <div className="rk-score">
-          <Seal grade={r.grade} size={64} />
-          <div>
-            <b>{r.score}<sup>/100</sup></b><span>Readiness score</span>
-            <p>Readiness assessment and guidance only. The score falls with each open finding, weighted by severity; post-quantum assets add credit.</p>
-          </div>
-        </div>
-      </div>
+    <div className="page dk risk3">
+      <PageTitle grade={r.grade} title="Risk" sub={[name, `${sys.length} ${sys.length === 1 ? "system" : "systems"}`, `${openN} open ${openN === 1 ? "finding" : "findings"}`, deriving ? <Badge tone="warn" dot>Updating</Badge> : null]}
+        actions={<Link to="/plan" className="btn"><I.plan />Migration plan</Link>} />
 
-      <section className="rk-mosca">
-        <div className="rk-ml">
-          <h2>Mosca's inequality</h2>
-          <span className="row" style={{ gap: 6, flexWrap: "wrap" }}><span className={`chip ${atRisk ? "qv" : "ok"}`}>{atRisk} {atRisk === 1 ? "system" : "systems"} at risk</span><span className="chip qv">{r.quantum_vulnerable} quantum-vulnerable</span></span>
-          <p>A system is at risk now if the years its data must stay secret, plus the years needed to migrate, exceed the years until a cryptographically relevant quantum computer exists. Edit data lifetime and exposure per system below; the scores update straight away.</p>
-          <div className="rk-yrs">
-            <label htmlFor="crqc">Years to a cryptographically relevant quantum computer</label>
-            <span className="rk-step">
-              <button type="button" aria-label="One year fewer" disabled={crqc <= 1} onClick={() => commit(crqc - 1)}>−</button>
-              <input id="crqc" type="number" min={1} max={40} value={years} className="mono"
-                onChange={(e) => setY(e.target.value)} onBlur={() => commit(Number(years))} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
-              <button type="button" aria-label="One year more" disabled={crqc >= 40} onClick={() => commit(crqc + 1)}>+</button>
-            </span>
-          </div>
-        </div>
-        <div className="rk-tl-wrap">
-          <div className="rk-tl" style={{ ["--crqc" as any]: crqc / scale }}>
-            <div /><div className="rk-ax">{ticks.map((y) => <span key={y} style={{ left: `${(y / scale) * 100}%` }}>{y}</span>)}</div><div />
-            {data.systems.map((s) => {
-              const a = (Math.max(0, s.lifetime_years) / scale) * 100, b = (Math.max(0, s.migration_years) / scale) * 100;
-              const total = +(s.lifetime_years + s.migration_years).toFixed(1);
-              return (
-                <div className="rk-row" key={s.name}>
-                  <div className="rk-n">{s.name}</div>
-                  <div className="rk-bar" role="img" aria-label={`${s.name}: ${s.lifetime_years} years secret plus ${s.migration_years} years to migrate is ${total} years`}>
-                    <i className="lf" style={{ width: `${Math.min(a, 100)}%` }} />
-                    <i className="mg" style={{ left: `${Math.min(a, 100)}%`, width: `${Math.min(b, 100 - Math.min(a, 100))}%` }} />
-                    <span className="tt" style={labelAt(a + b)}>{+s.lifetime_years.toFixed(1)} + {+s.migration_years.toFixed(1)} = {total} years</span>
-                  </div>
-                  <div>{s.mosca_at_risk ? <span className="chip qv">At risk</span> : <span className="chip ok">Clear</span>}</div>
-                </div>
-              );
-            })}
-            <div className="rk-crq"><span>Quantum computer in {crqc} {crqc === 1 ? "year" : "years"}</span></div>
-          </div>
-          <div className="rk-key"><span><i className="lf" />Data must stay secret</span><span><i className="mg" />Years to migrate</span><span><i className="dash" />Years to a cryptographically relevant quantum computer</span></div>
-        </div>
-      </section>
+      <Stats>
+        <Stat icon={<I.gauge />} label="Readiness" value={r.score} of="/ 100" badge={<Badge tone={GRADE_BADGE[r.grade] || "fail"}>Grade {r.grade}</Badge>}
+          note={`${r.quantum_vulnerable} quantum-vulnerable ${r.quantum_vulnerable === 1 ? "finding" : "findings"}`} bar={{ pct: r.score, colour: "#141311" }} />
+        <Stat icon={<I.target />} label="Systems at risk" value={atRisk} of={`of ${sys.length}`} note={`With quantum in ${crqc} ${crqc === 1 ? "year" : "years"}`}
+          bar={{ pct: sys.length ? (atRisk / sys.length) * 100 : 0, colour: "#B23A26" }} />
+        <Stat icon={<I.flag />} label="Highest risk score" value={top ? top.score : 0} of="/ 100" note={top ? top.system : "No open findings"} mono
+          bar={{ pct: top ? top.score : 0, colour: "#C8643B" }} />
+        <Stat icon={<I.broadcast />} label="Harvest exposure" value={harvest} of={`of ${sys.length}`} note="Systems scoring 70 or more on HNDL"
+          bar={{ pct: sys.length ? (harvest / sys.length) * 100 : 0, colour: "#C8643B" }} />
+      </Stats>
 
-      <h2 className="rk-h2">Heat map by system</h2>
-      <div className="card" style={{ marginBottom: 22, overflowX: "auto" }}>
-        <div className="heat" style={{ gridTemplateColumns: cols }}>
-          <div className="h">System</div><div className="h">HNDL</div><div className="h">Data lifetime</div><div className="h">Exposure</div><div className="h">Effort</div>
-          <div className="h">Overall</div><div className="h">Mosca</div>
-          {data.systems.map((s) => <Row key={s.name} s={s} onSave={setSystem} />)}
+      <Card icon={<I.timer />} title="Quantum timeline" sub="The assumption every score on this page depends on"
+        right={<label className="rk-years"><span>Years to quantum</span><span className="rk-yin">
+          <input type="number" min={1} max={40} value={years} aria-label="Years to a cryptographically relevant quantum computer"
+            onChange={(e) => setY(e.target.value)} onBlur={() => commit(Number(years))} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+          <em>years</em></span></label>}>
+        <div className="rk-tiles">
+          <div><b>The assumption</b><p>A quantum computer able to break today's public-key cryptography arrives in this many years. Change it and every score updates.</p></div>
+          <div><b>Harvest now, decrypt later</b><p>Attackers can record encrypted traffic today and decrypt it once that computer exists. HNDL scores how exposed a system's traffic is, out of 100.</p></div>
+          <div><b>When a system is at risk</b><p>It has open findings, its HNDL score is 50 or more, and its data lifetime plus migration time is longer than the years to quantum.</p></div>
         </div>
-        <div className="row xs muted" style={{ marginTop: 14, gap: 6 }}>
-          <span>Lower</span>{[10, 35, 50, 65, 80, 95].map((v) => <span key={v} style={{ width: 26, height: 10, borderRadius: 3, background: heat(v) }} />)}<span>Higher risk</span>
-        </div>
-      </div>
+      </Card>
 
-      <h2 className="rk-h2">Ranked findings</h2>
-      <div className="tablewrap">
-        <table className="t">
-          <thead><tr><th className="r">#</th><th className="r">Score</th><th>Finding</th><th className="hide-sm">System</th><th className="hide-sm">Algorithm</th><th className="hide-sm">HNDL</th><th>Severity</th></tr></thead>
-          <tbody>
-            {shown.map((x, i) => (
-              <tr key={x.id}>
-                <td className="r num muted">{pg * PER_PAGE + i + 1}</td>
-                <td className="r"><span className="rk-sc" style={{ background: heat(x.score) }}>{x.score}</span></td>
-                <td><Link to={`/findings/${x.id}`} className="t1" style={{ textDecoration: "none" }}>{x.title}</Link><div className="t2">{x.file}:{x.line}</div></td>
-                <td className="mono xs hide-sm">{x.system}</td>
-                <td className="small hide-sm">{x.algorithm}</td>
-                <td className="hide-sm"><span className="rk-hb">{x.hndl_risk}<i style={{ ["--w" as any]: `${Math.min(100, Math.max(0, x.hndl_risk))}%` }} /></span></td>
-                <td><Sev s={x.severity} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {total > 0 && (
-        <div className="rk-pager">
-          <span>Showing {pg * PER_PAGE + 1}–{Math.min(total, (pg + 1) * PER_PAGE)} of {total} open {total === 1 ? "finding" : "findings"}, highest risk first</span>
-          {pages > 1 && (
-            <nav className="pg" aria-label="Ranked findings pages">
-              <button aria-label="Previous page" disabled={pg === 0} onClick={() => setRp(pg - 1)}>‹</button>
-              {pageList(pg, pages).map((n, i) => n < 0
-                ? <span key={`gap${i}`} className="gap">…</span>
-                : <button key={n} className={n === pg ? "on" : ""} aria-current={n === pg ? "page" : undefined} onClick={() => setRp(n)}>{n + 1}</button>)}
-              <button aria-label="Next page" disabled={pg >= pages - 1} onClick={() => setRp(pg + 1)}>›</button>
-            </nav>
-          )}
-        </div>
-      )}
+      <Card flush className="rk-card" icon={<I.layers />} title="Risk by system" sub="Edit data lifetime and exposure to update the scores. Open a row to see how it is scored."
+        right={<Tabs label="Risk view" value={tab} onChange={setTab} items={[["systems", "Systems", sys.length], ["findings", "Findings", openN]]} />}>
+        {tab === "systems" ? <>
+          <div className="dk-tblwrap">
+            <table className="dk-tbl rk-tbl">
+              <thead><tr>
+                {th("name", "System")}{th("open_findings", "Findings", "r hide-sm")}{th("hndl", "HNDL")}{th("lifetime_years", "Data lifetime")}{th("exposure", "Exposure")}
+                {th("effort", "Effort", "hide-sm")}{th("overall", "Overall risk")}{th("mosca_at_risk", "Status")}<th className="chev" aria-label="Details" />
+              </tr></thead>
+              <tbody>
+                {rows.map((s) => <SysRow key={s.name} s={s} crqc={crqc} open={open === s.name} onToggle={() => setOpen(open === s.name ? null : s.name)} onSave={setSystem} />)}
+              </tbody>
+            </table>
+          </div>
+          <div className="rk-foot">
+            <span className="rk-legend">Lower{[30, 45, 60, 75, 90].map((v) => <i key={v} style={{ background: shade(v) }} />)}Higher</span>
+            {sys.length > PER && <button type="button" className="dk-link" onClick={() => setAll(!all)}>{all ? "Show the top 10" : `Show all ${sys.length} systems`}<span className={`rot ${all ? "up" : ""}`}><I.chev /></span></button>}
+          </div>
+        </> : <>
+          {openN ? (
+            <div className="dk-tblwrap">
+              <table className="dk-tbl">
+                <thead><tr><th className="r">#</th><th className="r">Score</th><th>Finding</th><th className="hide-sm">System</th><th className="hide-sm">Algorithm</th><th className="hide-sm">HNDL</th><th>Severity</th></tr></thead>
+                <tbody>
+                  {data.ranked.slice(fpg * PER, fpg * PER + PER).map((x, i) => (
+                    <tr key={x.id}>
+                      <td className="r muted num">{fpg * PER + i + 1}</td>
+                      <td className="r"><span className="rk-sq" style={{ background: shade(x.score) }} />{" "}<b className="num">{x.score}</b></td>
+                      <td><Link to={`/findings/${x.id}`} className="t1 rk-fl">{x.title}</Link><span className="t2">{x.file}:{x.line}</span></td>
+                      <td className="hide-sm mono">{x.system}</td>
+                      <td className="hide-sm">{x.algorithm}</td>
+                      <td className="hide-sm num">{x.hndl_risk}</td>
+                      <td><SevBadge s={x.severity} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <div className="dk-empty"><b>No open findings</b>Nothing to rank.</div>}
+          <Pager page={fpg} pages={fpages} total={openN} per={PER} noun={`open ${openN === 1 ? "finding" : "findings"}, highest risk first`} onPage={setFp} />
+        </>}
+      </Card>
+      <Note>Jade gives readiness assessment and guidance only. Scores update as you edit data lifetime and exposure.</Note>
     </div>
   );
 }
 
-function Row({ s, onSave }: { s: Sys; onSave: (name: string, patch: Record<string, number>) => void }) {
+function SysRow({ s, crqc, open, onToggle, onSave }: { s: Sys; crqc: number; open: boolean; onToggle: () => void; onSave: (name: string, patch: Record<string, number>) => void }) {
   const [life, setLife] = useState(String(s.lifetime_years));
   useEffect(() => setLife(String(s.lifetime_years)), [s.lifetime_years]);
   const exp = EXPOSURE.reduce((best, e) => (Math.abs(e[0] - s.exposure) < Math.abs(best[0] - s.exposure) ? e : best), EXPOSURE[0]);
+  const total = +(s.lifetime_years + s.migration_years).toFixed(1);
+  const scale = Math.max(crqc, total) * 1.15;
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
-    <>
-      <div className="name" title={`${s.open_findings} open findings`}>{s.name}{s.edited && <span className="chip neutral" style={{ padding: "0 6px", fontSize: 10 }}>edited</span>}</div>
-      <div className="cell" style={{ background: heat(s.hndl) }}>{s.hndl}</div>
-      <div className="cell" style={{ background: heat(s.lifetime_score) }}>
-        <input className="mono" type="number" min={0} max={100} step={1} value={life} aria-label={`Data lifetime in years for ${s.name}`}
-          onChange={(e) => setLife(e.target.value)} onBlur={() => Number(life) !== s.lifetime_years && onSave(s.name, { data_lifetime_years: Number(life) })} />
-      </div>
-      <div className="cell" style={{ background: heat(s.exposure) }}>
-        <Select size="sm" value={String(exp[0])} ariaLabel={`Exposure for ${s.name}`} onChange={(v) => onSave(s.name, { internet_exposure: Number(v) })}
-          options={EXPOSURE.map(([v, l]) => ({ value: String(v), label: l }))} />
-      </div>
-      <div className="cell" style={{ background: heat(s.effort) }}>{s.effort}<span className="xs muted" style={{ fontWeight: 400 }}>{s.migration_years} years</span></div>
-      <div className="cell" style={{ background: heat(s.overall), fontWeight: 600 }}>{s.overall}</div>
-      <div className="cell" style={{ background: s.mosca_at_risk ? "#F7ECE6" : "#EDF3EC", color: s.mosca_at_risk ? "#A3441D" : "#2C6C44", fontFamily: "var(--sans)", fontSize: 12, fontWeight: 700 }}>
-        {s.mosca_at_risk ? "At risk" : "Clear"}
-      </div>
-    </>
+    <Fragment>
+      <tr className={`click ${open ? "open" : ""}`} onClick={onToggle} aria-expanded={open}>
+        <td><span className="mono rk-name">{s.name}</span>{s.edited && <Badge>edited</Badge>}</td>
+        <td className="r hide-sm num">{s.open_findings}</td>
+        <td><span className="rk-v"><i style={{ background: shade(s.hndl) }} /><b className="num">{s.hndl}</b></span></td>
+        <td onClick={stop}><span className="rk-life">
+          <input type="number" min={0} max={100} step={1} value={life} aria-label={`Data lifetime in years for ${s.name}`}
+            onChange={(e) => setLife(e.target.value)} onBlur={() => Number(life) !== s.lifetime_years && onSave(s.name, { data_lifetime_years: Number(life) })}
+            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} /><em>yrs</em></span></td>
+        <td onClick={stop}><Select value={String(exp[0])} ariaLabel={`Exposure for ${s.name}`} onChange={(v) => onSave(s.name, { internet_exposure: Number(v) })}
+          options={EXPOSURE.map(([v, l]) => ({ value: String(v), label: l }))} className="rk-exp" /></td>
+        <td className="hide-sm"><span className="rk-v"><i style={{ background: shade(s.effort) }} /><b className="num">{s.effort}</b></span><span className="t3">{s.migration_years} yrs</span></td>
+        <td><span className="rk-ov"><span><i style={{ width: `${s.overall}%`, background: shade(s.overall) }} /></span><b className="num">{s.overall}</b></span></td>
+        <td>{s.mosca_at_risk ? <Badge tone="fail" dot>At risk</Badge> : <Badge tone="ok" dot>Clear</Badge>}</td>
+        <td className="chev"><span className={`rot ${open ? "up" : ""}`}><I.chev /></span></td>
+      </tr>
+      {open && (
+        <tr className="sub"><td colSpan={9}>
+          <div className="rk-how">
+            <div className="rk-mb" role="img" aria-label={`${s.lifetime_years} years secret plus ${s.migration_years} years to migrate is ${total} years, against quantum in ${crqc} years`}>
+              <i className="lf" style={{ width: `${(s.lifetime_years / scale) * 100}%` }} />
+              <i className="mg" style={{ left: `${(s.lifetime_years / scale) * 100}%`, width: `${(s.migration_years / scale) * 100}%` }} />
+              <span className="q" style={{ left: `${(crqc / scale) * 100}%` }}><em>Quantum in {crqc} {crqc === 1 ? "year" : "years"}</em></span>
+            </div>
+            <p><b>{+s.lifetime_years.toFixed(1)} years</b> the data must stay secret, plus <b>{+s.migration_years.toFixed(1)} years</b> to migrate, is <b>{total} years</b>.{" "}
+              {s.mosca_at_risk ? `That is longer than the ${crqc} years to quantum, with HNDL at ${s.hndl}, so this system is at risk.` : total > crqc ? (s.hndl < 50 ? `That is longer than the ${crqc} years to quantum, but HNDL is ${s.hndl}, under 50, so it is not counted as at risk.` : `That is longer than the ${crqc} years to quantum, but the system has no open findings, so it is not counted as at risk.`) : `That fits inside the ${crqc} years to quantum.`}</p>
+            <p className="muted">Overall {s.overall} combines HNDL {s.hndl}, data lifetime {s.lifetime_score}, exposure {s.exposure} and effort {s.effort}. {s.open_findings} open {s.open_findings === 1 ? "finding" : "findings"}, {s.quantum_vulnerable} quantum-vulnerable.</p>
+          </div>
+        </td></tr>
+      )}
+    </Fragment>
   );
 }
