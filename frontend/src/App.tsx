@@ -39,8 +39,8 @@ function Top() {
         )}
         <div className="right">
           {loc.pathname !== "/api-access" && <Link to="/api-access" className="btn ghost sm">API access</Link>}
-          {onStart && has && !scan.running && <Link to="/overview" className="btn ghost sm">Last result <Icon.arrow /></Link>}
-          {loc.pathname !== "/local" && <Link to="/local" className="btn sm">Run locally</Link>}
+          {onStart && has && !scan.running && <Link to="/overview" className="btn ghost sm">Last result</Link>}
+          {loc.pathname !== "/local" && !onStart && <Link to="/local" className="btn sm">Run locally</Link>}
           {!onStart && <Link to="/" className="btn jade sm" aria-disabled={scan.running}>{scan.running ? "Scanning" : "New scan"}</Link>}
         </div>
       </div>
