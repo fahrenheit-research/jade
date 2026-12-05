@@ -3079,3 +3079,4 @@ html .lock2 .btn.lk-go:disabled { color: #fff !important; }
 .chip, .fr .chip, .jade-card .chip, .co .chip { border-radius: 999px; }
 .dk-rows .n, .pl-no, .pl-steps2 .n, .lc-copy { border-radius: 50%; }
 .pl-no.lg { border-radius: 50%; }
+.tb-links { margin-right: -10px; }

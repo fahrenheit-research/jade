@@ -19,9 +19,8 @@ import Start from "./pages/Start";
 import { useJade } from "./store";
 
 function Top() {
-  const { bundle, rec, scan } = useJade();
+  const { scan } = useJade();
   const loc = useLocation();
-  const has = !!bundle || !!rec;
   const onStart = loc.pathname === "/";
   return (
     <header className="topbar">
@@ -32,9 +31,7 @@ function Top() {
             <nav className="tb-links" aria-label="Console">
               <Link to="/local" aria-label="Run locally"><I.server /><span>Run locally</span></Link>
               <Link to="/api-access" aria-label="API access"><I.key /><span>API access</span></Link>
-              <Link to="/settings" aria-label="Settings"><I.filters /><span>Settings</span></Link>
             </nav>
-            {has && !scan.running && <Link to="/overview" className="btn dark sm tb-dash"><I.grid />Open dashboard</Link>}
           </> : <>
             {loc.pathname !== "/api-access" && <Link to="/api-access" className="btn ghost sm">API access</Link>}
             {loc.pathname !== "/local" && <Link to="/local" className="btn sm">Run locally</Link>}
