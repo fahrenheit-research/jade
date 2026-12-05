@@ -233,6 +233,7 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
   const buyUnlock = async () => {
     if (!rec) throw new Error("There is no sealed result to unlock.");
     setPayState("starting");
+    const t0 = Date.now();
     try {
       const s = await api.post<{ url: string; session_id: string }>("/api/hosted/checkout/start", { scan_id: rec.scan_id });
       // Written down before leaving the page: if the buyer pays and then closes the tab instead of
@@ -241,6 +242,8 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
       await kv.set("pending_pay", { scan_id: rec.scan_id, session_id: s.session_id, at: Date.now() });
       window.location.assign(s.url);
     } catch (e) {
+      // Keep the hand-off on screen long enough to read before showing why checkout did not open.
+      await new Promise((r) => window.setTimeout(r, Math.max(0, 1600 - (Date.now() - t0))));
       setPayState("");
       throw e;
     }

@@ -3241,3 +3241,41 @@ html.console .btn.u-pay.is-busy:disabled { background: #2A2C33 !important; color
 .lk-over .dk-bdg svg { width: 15px; height: 15px; }
 .dk-head-act .dk-bdg { height: 36px; padding: 0 16px; gap: 8px; font-size: 14px; background: #fff; box-shadow: 0 0 0 1px #E2E1DC inset; }
 .dk-head-act .dk-bdg svg { width: 15px; height: 15px; }
+
+/* ================================================================ unlock card: dark green feature card with wave art */
+.dk-card.dk-unlock { position: relative; overflow: hidden; isolation: isolate; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 40px; align-items: center; padding: 36px 40px; border: 0; border-radius: 20px; background: #13372A; color: #fff; box-shadow: 0 18px 40px -24px rgba(19, 55, 42, .6); }
+.dk-unlock::before { content: ""; position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; width: 46%; background: url(/art/landing/hero-lines.jpg) center / cover no-repeat; -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); opacity: .85; }
+.dk-unlock::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #13372A 40%, rgba(19, 55, 42, .55) 70%, rgba(19, 55, 42, .35)); }
+.u-eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 500 12px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
+.u-eyebrow svg { width: 13px; height: 13px; }
+.dk-unlock .u-main h2 { margin: 12px 0 6px; font: 500 30px/1.15 var(--sans); letter-spacing: -.02em; color: #fff; }
+.u-lead { margin: 0 0 20px; font-size: 15px; color: rgba(255, 255, 255, .72); }
+.dk-unlock .u-list { gap: 10px 24px; }
+.dk-unlock .u-list li { font-size: 14px; color: rgba(255, 255, 255, .88); }
+.dk-unlock .u-list svg { color: #8FD0A6; }
+.dk-unlock .u-side { min-width: 260px; padding: 20px 22px; gap: 10px; justify-items: stretch; text-align: center; border-radius: 16px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.dk-unlock .u-price { justify-content: center; }
+.dk-unlock .u-price b { color: #fff; }
+.dk-unlock .u-price span, .dk-unlock .u-soon { color: rgba(255, 255, 255, .7); }
+.dk-unlock .u-soon { max-width: none; }
+html.console .dk-unlock .u-side > .btn { width: 100%; height: 44px; justify-content: center; background: #fff !important; color: #13372A !important; border-color: #fff !important; box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .5) !important; font-weight: 500; }
+html.console .dk-unlock .u-side > .btn:hover:not(:disabled) { background: #EEF5F0 !important; }
+html.console .dk-unlock .u-side > .btn.u-pay.is-busy:disabled { background: #fff !important; color: #13372A !important; }
+.dk-unlock .u-pay .u-spin { border-color: rgba(19, 55, 42, .25); border-top-color: #13372A; }
+.dk-unlock .u-stripe { justify-content: center; color: rgba(255, 255, 255, .7); }
+.dk-unlock .u-stripe.go { color: #8FD0A6; }
+.dk-unlock .u-team-btn { justify-self: center; color: #fff; }
+.dk-unlock .u-team-btn:hover { color: #8FD0A6; }
+.dk-unlock .err-text { color: #F3B8AC; }
+.dk-unlock .u-team2 { grid-column: 1 / -1; }
+.dk-unlock .u-team2 label { color: rgba(255, 255, 255, .75); }
+.dk-unlock .u-team-row input { background: rgba(255, 255, 255, .95); border-color: transparent; }
+html.console .dk-unlock .u-team-row .btn.dark { background: #fff !important; color: #13372A !important; }
+html.console .dk-unlock .u-team-row .btn.icon { background: rgba(255, 255, 255, .12) !important; color: #fff !important; box-shadow: none !important; }
+@media (max-width: 1000px) {
+  .dk-card.dk-unlock { grid-template-columns: 1fr; padding: 28px 24px; }
+  .dk-unlock::before { width: 100%; opacity: .35; }
+  .dk-unlock::after { background: rgba(19, 55, 42, .72); }
+  .dk-unlock .u-side { min-width: 0; }
+}
+@media (max-width: 600px) { .dk-unlock .u-main h2 { font-size: 24px; } }

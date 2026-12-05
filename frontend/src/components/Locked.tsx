@@ -46,9 +46,8 @@ export function LockedCard({ section, count, className = "" }: { section: string
 /** The single call to action on a free view: buy this one scan's full report, or, where the team has
  * its own unlock PIN, open it by hand for a demonstration or a directly invoiced customer. */
 export function UnlockPanel({ compact }: { compact?: boolean }) {
-  const { teamUnlock, buyUnlock, payments, teamUnlockOn, price, payState, rec, say } = useJade();
+  const { teamUnlock, buyUnlock, teamUnlockOn, price, payState, rec, say } = useJade();
   const [open, setOpen] = useState(false);
-  const [soon, setSoon] = useState(false);
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -72,10 +71,10 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
     : "Continue to checkout";
   return (
     <section className={`dk-card dk-unlock ${compact ? "compact" : ""}`} aria-label="Unlock the full report">
-      <span className="lk-ic pro" aria-hidden><I.lock /></span>
       <div className="u-main">
-        <Badge tone="ok">Full report</Badge>
-        <h2>Unlock the full report: every finding, fix and plan</h2>
+        <span className="u-eyebrow"><I.lock />Full report</span>
+        <h2>Unlock the full report</h2>
+        <p className="u-lead">Every finding, fix and plan for this scan, in one place.</p>
         <ul className="u-list">
           {["All findings with fixes and patches", "Cryptographic inventory and CBOM", "Library upgrade path", "Migration plan", "Board and engineering PDFs"].map((t) => (
             <li key={t}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5 10 17.5 19 7" /></svg>{t}</li>
@@ -84,24 +83,16 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
       </div>
       <div className="u-side">
         {price && <p className="u-price"><b>{price.display}</b><span>this scan</span></p>}
-        {payments
-          ? <>
-              <button className={`btn dark u-pay ${payState ? "is-busy" : ""}`} onClick={buy} disabled={!rec || payState !== ""} aria-describedby="u-soon" aria-busy={!!payState}>
-                {payState ? <span className="u-spin" aria-hidden /> : null}
-                <span>{label}</span>
-                {!payState && <I.arrow />}
-              </button>
-              <p className={`u-stripe ${payState === "starting" ? "go" : ""}`} aria-live="polite">
-                <I.lock /><span>{payState === "starting" ? "Redirecting to Stripe" : "Secure payment by Stripe"}</span>
-                {payState === "starting" && <i className="u-dots" aria-hidden><b /><b /><b /></i>}
-              </p>
-            </>
-          : <button className="btn dark" onClick={() => setSoon(true)} aria-describedby="u-soon">Unlock full report<I.arrow /></button>}
-        <p id="u-soon" className="u-soon" aria-live="polite">
-          {payments
-            ? "One payment, one report. It unlocks this scan in this browser for a year."
-            : soon ? "Online payment is coming soon. Until then, Fahrenheit Research can unlock a report for you." : "Online payment is coming soon."}
+        <button className={`btn dark u-pay ${payState ? "is-busy" : ""}`} onClick={buy} disabled={!rec || payState !== ""} aria-describedby="u-soon" aria-busy={!!payState}>
+          {payState ? <span className="u-spin" aria-hidden /> : null}
+          <span>{label}</span>
+          {!payState && <I.arrow />}
+        </button>
+        <p className={`u-stripe ${payState === "starting" ? "go" : ""}`} aria-live="polite">
+          <I.lock /><span>{payState === "starting" ? "Redirecting to Stripe" : "Secure payment by Stripe"}</span>
+          {payState === "starting" && <i className="u-dots" aria-hidden><b /><b /><b /></i>}
         </p>
+        <p id="u-soon" className="u-soon" aria-live="polite">One payment, one report. It unlocks this scan in this browser for a year.</p>
         {!open && rec && teamUnlockOn && <button type="button" className="dk-link u-team-btn" onClick={() => setOpen(true)}><I.users />Team unlock</button>}
         {err && !open && <p className="xs err-text">{err}</p>}
       </div>
