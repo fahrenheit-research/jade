@@ -1,12 +1,12 @@
-import { KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import React, { KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export interface SelectOption { value: string; label: string }
 
 /** A dropdown in the console's own style, in place of the browser's native menu.
  *  The menu opens in a layer on the page body so table cells and cards that clip their content cannot cut it off. */
-export function Select({ value, onChange, options, ariaLabel, className = "", size = "md" }: {
-  value: string; onChange: (v: string) => void; options: SelectOption[]; ariaLabel: string; className?: string; size?: "md" | "sm";
+export function Select({ value, onChange, options, ariaLabel, className = "", size = "md", prefix, icon }: {
+  value: string; onChange: (v: string) => void; options: SelectOption[]; ariaLabel: string; className?: string; size?: "md" | "sm"; prefix?: string; icon?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -66,7 +66,7 @@ export function Select({ value, onChange, options, ariaLabel, className = "", si
       <button ref={btn} type="button" className={`jsel jsel-${size} ${open ? "open" : ""} ${className}`} aria-label={ariaLabel}
         aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined}
         onClick={() => (open ? close() : show())} onKeyDown={onBtnKey}>
-        <span className="jsel-v">{cur?.label}</span>
+        {icon}<span className="jsel-v">{prefix && <span className="jsel-p">{prefix}: </span>}{cur?.label}</span>
         <svg className="jsel-cv" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
       </button>
       {open && pos && createPortal(
