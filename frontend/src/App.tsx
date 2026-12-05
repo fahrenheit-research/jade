@@ -15,8 +15,6 @@ import Local from "./pages/Local";
 import ApiAccess from "./pages/ApiAccess";
 import { LockedPage, PayHandoff } from "./components/Locked";
 import Start from "./pages/Start";
-import MockCheckout from "./pages/MockCheckout";
-import { MOCK_PAY_ALLOWED } from "./mockpay";
 import { useJade } from "./store";
 
 function Top() {
@@ -52,7 +50,6 @@ export default function App() {
   useEffect(() => { window.scrollTo({ top: 0 }); }, [loc.pathname]);
   if (locked === null) return <div className="boot" aria-busy="true" />;
   if (locked) return <Lock />;
-  if (MOCK_PAY_ALLOWED && loc.pathname === "/mock-checkout") return <MockCheckout />; // TEMPORARY, see mockpay.ts
   const onStart = loc.pathname === "/";
   const section = loc.pathname.split("/")[1];
   const routes = (

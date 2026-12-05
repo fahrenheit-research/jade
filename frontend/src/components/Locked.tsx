@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { JadeMark } from "./brand";
 import { Badge, I, PageTitle } from "./kit";
 import { Link } from "react-router-dom";
-import { mockPayActive } from "../mockpay";
 import { useJade } from "../store";
 import { Icon } from "./ui";
 
@@ -84,7 +83,6 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
         </ul>
       </div>
       <div className="u-side">
-        {mockPayActive && <span className="dk-bdg b-warn"><i />Mock payment · local only</span>}
         {price && <p className="u-price"><b>{price.display}</b><span>this scan</span></p>}
         {payments
           ? <>
