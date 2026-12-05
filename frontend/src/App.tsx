@@ -13,7 +13,7 @@ import Risk from "./pages/Risk";
 import Settings from "./pages/Settings";
 import Local from "./pages/Local";
 import ApiAccess from "./pages/ApiAccess";
-import { LockedPage } from "./components/Locked";
+import { LockedPage, PayHandoff } from "./components/Locked";
 import Start from "./pages/Start";
 import MockCheckout from "./pages/MockCheckout";
 import { MOCK_PAY_ALLOWED } from "./mockpay";
@@ -71,7 +71,7 @@ export default function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
-  const toastEl = toast && <div className="toast" role="status">{toast}</div>;
+  const toastEl = <>{toast && <div className="toast" role="status">{toast}</div>}<PayHandoff /></>;
   if (onStart) {
     return (
       <>

@@ -1,4 +1,6 @@
 import { ReactNode, useState } from "react";
+import { createPortal } from "react-dom";
+import { JadeMark } from "./brand";
 import { Badge, I, PageTitle } from "./kit";
 import { Link } from "react-router-dom";
 import { mockPayActive } from "../mockpay";
@@ -133,5 +135,38 @@ export function LockedPage({ section }: { section: string }) {
       </div>
       <UnlockPanel compact />
     </div>
+  );
+}
+
+/**
+ * Full-screen hand-off while the browser leaves for Stripe, and again while a returning payment is
+ * confirmed. The buyer sees where they are going, what they are paying for, and that something is
+ * happening, instead of a page that seems to freeze for a moment.
+ */
+export function PayHandoff() {
+  const { payState, price } = useJade();
+  if (!payState) return null;
+  const going = payState === "starting";
+  return createPortal(
+    <div className={`ph ${going ? "go" : "back"}`} role="status" aria-live="assertive">
+      <div className="ph-card">
+        <div className="ph-path" aria-hidden>
+          <span className="ph-node ph-mark"><JadeMark size={22} /></span>
+          <span className="ph-line"><i /></span>
+          <span className="ph-node ph-dest"><I.lock /></span>
+        </div>
+        <h2>{going ? "Taking you to secure checkout" : "Confirming your payment"}</h2>
+        <p>{going
+          ? "You will pay on Stripe. Your card details never touch Jade."
+          : "Checking the payment with Stripe. This takes a moment."}</p>
+        <div className="ph-item">
+          <span>Jade full report</span>
+          <b>{price?.display ?? ""}</b>
+        </div>
+        <div className="ph-bar" aria-hidden><i /></div>
+        <p className="ph-foot"><I.lock />{going ? "Secure payment by Stripe" : "Keep this tab open"}</p>
+      </div>
+    </div>,
+    document.body,
   );
 }

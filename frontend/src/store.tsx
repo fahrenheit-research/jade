@@ -237,7 +237,7 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
     if (!rec) throw new Error("There is no sealed result to unlock.");
     setPayState("starting");
     if (mockPayActive) { // TEMPORARY local mock, see mockpay.ts
-      await sleep(1800);
+      await sleep(2400);
       window.location.assign(`/app/mock-checkout?scan=${encodeURIComponent(rec.scan_id)}`);
       return;
     }
