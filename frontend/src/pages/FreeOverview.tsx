@@ -4,7 +4,7 @@ import { CardData, ReadinessCard } from "../components/ReadinessCard";
 import { Sev } from "../components/ui";
 import { useJade } from "../store";
 import { JadeFreeCard } from "../components/Jade";
-import { repoBadges } from "./Overview";
+import { repoBadges } from "../components/scanId";
 
 function cardFromFree(f: FreeView, date: Date): CardData {
   const s = f.scope;
