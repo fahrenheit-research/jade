@@ -3008,3 +3008,16 @@ html.console .page .btn.danger:hover { background: #FBEDEA !important; }
   .tb-links a { width: 36px; padding: 0; justify-content: center; }
   .topbar .in { flex-wrap: nowrap !important; }
 }
+
+/* scanning card: big counts on the left, the time note on the right */
+.start .scan-card .sc-foot { align-items: flex-end; }
+.start .scan-card .sc-foot > p, .start .scan-card .sc-foot > div:last-child { margin-left: auto; text-align: right; }
+.sc-stats { display: flex; gap: 40px; margin: 0; }
+.sc-stats > div { display: flex; flex-direction: column; }
+.sc-stats dd { order: -1; margin: 0; font: 300 26px/1.1 var(--sans) !important; letter-spacing: -.01em; color: #141311; }
+.sc-stats dt { margin-top: 4px; font: 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #6F6B63; }
+.start .scan-card .logbox summary { font-size: 13.5px; }
+@media (max-width: 600px) {
+  .sc-stats { gap: 24px; }
+  .start .scan-card .sc-foot > p { margin-left: 0; text-align: left; }
+}

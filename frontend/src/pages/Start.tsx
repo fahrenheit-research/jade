@@ -284,9 +284,15 @@ export default function Start() {
           </ol>
           {scan.error && <div className="notice err">{scan.error}</div>}
           <div className="sc-foot">
+            {scan.kind !== "site" && scan.kind !== "bom" && (
+              <dl className="sc-stats">
+                <div><dt>Files</dt><dd className="num">{scan.files_found}</dd></div>
+                <div><dt>Candidates</dt><dd className="num">{scan.candidates}</dd></div>
+                <div><dt>Reviewed</dt><dd className="num">{scan.reviewed}</dd></div>
+              </dl>
+            )}
             {holding ? <p>Scan complete. Opening the results.</p> : scan.running ? <p>{scan.kind === "site" ? "A website takes ten to thirty seconds." : scan.kind === "git" ? "A small repository takes about half a minute; a very large one can take several minutes." : scan.kind === "bom" ? "A bill of materials takes a few seconds." : "A sample takes one to three minutes with the model review."} Keep this tab open.</p>
               : <div><button className="btn" onClick={() => window.location.reload()}>Start again</button></div>}
-            {scan.kind !== "site" && scan.kind !== "bom" && <span className="num sc-count">{scan.files_found} files · {scan.candidates} candidates · {scan.reviewed} reviewed</span>}
           </div>
           {scan.log.length > 0 && (
             <details className="logbox"><summary>Scan log</summary>
