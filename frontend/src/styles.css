@@ -2036,3 +2036,6 @@ body { font-size: 16px; color: var(--body); }
 .start .sr-card p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
 .start .sr-card .run { margin-top: 12px; padding: 11px 0 12px; font-size: 14.5px; }
 .start .sr-card .run svg { width: 16px; height: 16px; }
+.derive-err { max-width: 520px; margin: 64px auto; padding: 32px; border: 1px solid #E6E5E2; border-radius: 20px; background: #fff; text-align: center; }
+.derive-err h2 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -.02em; color: #141311; }
+.derive-err p { margin: 8px 0 20px; font-size: 14.5px; color: #716C62; }

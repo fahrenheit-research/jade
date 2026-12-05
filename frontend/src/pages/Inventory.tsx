@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Icon, Sev } from "../components/ui";
 import { useJade } from "../store";
+import { DeriveWait } from "../components/DeriveWait";
 
 const PQ_CLASS: Record<string, string> = { supported: "ok", upgrade: "amber", unknown: "neutral", none: "neutral", check: "blue" };
 
@@ -13,7 +14,7 @@ export default function InventoryPage() {
   const [qf, setQf] = useState<"all" | "qv" | "safe">("all");
   const [q, setQ] = useState("");
   const tab = (["assets", "certificates", "libraries"] as const).find((x) => x === params.get("tab")) || "assets";
-  if (!derived) return <div className="page"><div className="empty">Building the inventory</div></div>;
+  if (!derived) return <DeriveWait loading={<div className="page"><div className="empty">Building the inventory</div></div>} />;
   const inv = derived.inventory;
   const now = new Date();
   const stats: [string, number, string][] = [

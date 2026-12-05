@@ -4,6 +4,7 @@ import { Sys } from "../api";
 import { Seal } from "../components/brand";
 import { heat, Sev } from "../components/ui";
 import { useJade } from "../store";
+import { DeriveWait } from "../components/DeriveWait";
 
 const PER_PAGE = 10;
 
@@ -25,7 +26,7 @@ export default function Risk() {
   const [years, setY] = useState(String(bundle!.years_to_crqc || 10));
   const [rp, setRp] = useState(0);
   useEffect(() => setY(String(bundle!.years_to_crqc || 10)), [bundle!.years_to_crqc]);
-  if (!derived) return <div className="page fr"><div className="empty">Working out the risk</div></div>;
+  if (!derived) return <DeriveWait loading={<div className="page fr"><div className="empty">Working out the risk</div></div>} />;
   const data = derived.risk;
   const r = data.readiness;
   const total = data.ranked.length;

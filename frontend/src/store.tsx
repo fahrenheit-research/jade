@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { api, Bundle, CheckoutPrice, Derived, Entitlement, importBom, Info, openFull, PaywallError, PlanData, postDownload, ResultEvent, ResultRec, saveBlob, ScanBody, ScanEvent, setUnlockToken, Status, streamScan, SystemRow, Timelines } from "./api";
+import { api, Bundle, CheckoutPrice, Derived, Entitlement, importBom, Info, LockedError, openFull, PaywallError, PlanData, postDownload, ResultEvent, ResultRec, saveBlob, ScanBody, ScanEvent, setUnlockToken, Status, streamScan, SystemRow, Timelines } from "./api";
 import { kv } from "./idb";
 
 export interface ScanState {
@@ -15,7 +15,7 @@ export interface Recent { id: string; name: string; created_at: number; grade?: 
 
 interface Ctx {
   info: Info | null; locked: boolean | null; setLocked: (v: boolean) => void; refreshInfo: () => void;
-  hydrated: boolean; bundle: Bundle | null; derived: Derived | null; deriving: boolean; recent: Recent[];
+  hydrated: boolean; bundle: Bundle | null; derived: Derived | null; deriving: boolean; deriveErr: string | null; retryDerive: () => void; recent: Recent[];
   /** The result on screen: free view and sealed blob. `bundle` is set only once the full view is unlocked (or in dev mode). */
   rec: ResultRec | null; unlocked: boolean; teamUnlock: (pin: string) => Promise<void>;
   /** Paying for this one scan. `payState` drives the button while the buyer is away at Stripe. */
@@ -46,6 +46,9 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
   const [bundle, setBundle] = useState<Bundle | null>(null);
   const [rec, setRec] = useState<ResultRec | null>(null);
   const [derived, setDerived] = useState<Derived | null>(null);
+  const [deriveErr, setDeriveErr] = useState<string | null>(null);
+  const [deriveTick, setDeriveTick] = useState(0);
+  const retryDerive = useCallback(() => setDeriveTick((x) => x + 1), []);
   const [deriving, setDeriving] = useState(false);
   const [recent, setRecent] = useState<Recent[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -87,19 +90,24 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
     })();
   }, [locked]);
 
-  // Recompute risk and inventory on the server whenever the bundle changes.
+  // Recompute risk and inventory on the server whenever the bundle changes. A request that fails or
+  // hangs is retried once, then reported, so the results pages never sit on a loading state for good.
   useEffect(() => {
     if (!bundle || locked) return;
     const n = ++derivedFor.current;
-    setDeriving(true);
-    const t = window.setTimeout(() => {
-      fullAction<Derived>("derive", bundle, rec)
+    setDeriving(true); setDeriveErr(null);
+    const attempt = (left: number): Promise<void> =>
+      withTimeout(fullAction<Derived>("derive", bundle, rec), DERIVE_TIMEOUT_MS)
         .then((d) => { if (n === derivedFor.current) setDerived(d); })
-        .catch((e) => { if (n === derivedFor.current && e.name !== "LockedError") say(e.message); })
-        .finally(() => { if (n === derivedFor.current) setDeriving(false); });
-    }, 250);
+        .catch((e) => {
+          if (n !== derivedFor.current || e instanceof LockedError) return;
+          if (e instanceof PaywallError) { setDeriveErr(e.message); return; }
+          if (left > 0) return new Promise<void>((r) => window.setTimeout(r, 1200)).then(() => (n === derivedFor.current ? attempt(left - 1) : undefined));
+          setDeriveErr(e instanceof TypeError ? "Jade could not reach the server. Check that it is running, then try again." : e.message || "The results could not be worked out.");
+        });
+    const t = window.setTimeout(() => { attempt(1).finally(() => { if (n === derivedFor.current) setDeriving(false); }); }, 250);
     return () => window.clearTimeout(t);
-  }, [bundle, locked]);
+  }, [bundle, locked, deriveTick]);
 
   useEffect(() => { setUnlockToken(rec?.token); }, [rec]);
 
@@ -316,10 +324,10 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const value = useMemo<Ctx>(() => ({
-    info, locked, setLocked, refreshInfo, hydrated, bundle, derived, deriving, recent, scan, startScan, setStatus, setSystem, setYears,
+    info, locked, setLocked, refreshInfo, hydrated, bundle, derived, deriving, deriveErr, retryDerive, recent, scan, startScan, setStatus, setSystem, setYears,
     regeneratePlan, report, cbom, openRecent, forget, toast, say, timelines, rec, unlocked: !!bundle, teamUnlock,
     payments, teamUnlockOn, price, payState, buyUnlock,
-  }), [info, locked, hydrated, bundle, rec, derived, deriving, recent, scan, toast, timelines, payments, teamUnlockOn, price, payState]);
+  }), [info, locked, hydrated, bundle, rec, derived, deriving, deriveErr, recent, scan, toast, timelines, payments, teamUnlockOn, price, payState]);
 
   return <C.Provider value={value}>{children}</C.Provider>;
 }
@@ -333,6 +341,13 @@ function sealedBody(b: Bundle, rec: ResultRec) {
   for (const f of b.findings) findings[f.id] = { status: f.status, status_reason: f.status_reason };
   return { sealed: rec.sealed, unlock_token: rec.token || undefined,
     edits: { findings, systems: b.systems.filter((s) => s.edited).map((s) => ({ name: s.name, data_lifetime_years: s.data_lifetime_years, internet_exposure: s.internet_exposure })), years_to_crqc: b.years_to_crqc } };
+}
+const DERIVE_TIMEOUT_MS = 30000;
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = window.setTimeout(() => reject(new Error("The server took too long to work out the results.")), ms);
+    p.then((v) => { window.clearTimeout(t); resolve(v); }, (e) => { window.clearTimeout(t); reject(e); });
+  });
 }
 function fullAction<T>(action: "derive" | "plan", b: Bundle, rec: ResultRec | null, query = ""): Promise<T> {
   if (rec && big(b)) return api.post<T>(`/api/hosted/full/${action}${query}`, sealedBody(b, rec));

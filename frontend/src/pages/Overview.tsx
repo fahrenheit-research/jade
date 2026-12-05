@@ -7,6 +7,7 @@ import { CardData, DownloadCardButton, VERDICT } from "../components/ReadinessCa
 import { tone } from "../components/brand";
 import { heat, Ring, Sev } from "../components/ui";
 import { useJade } from "../store";
+import { DeriveWait } from "../components/DeriveWait";
 import { JadeFullCard } from "../components/Jade";
 
 function Skeleton() {
@@ -48,7 +49,7 @@ export default function Overview() {
     meta: [["Files read", String(sc.files_scanned)], ["Review", bundle.jade?.online ? "Rules and Jade v1" : "Rule engine"]],
     basis: "Weighted by the severity of open findings.",
   };
-  if (!derived) return <Skeleton />;
+  if (!derived) return <DeriveWait loading={<Skeleton />} />;
   const { risk, inventory } = derived;
   const r = site ? { ...risk.readiness, grade: site.grade, score: site.score } : risk.readiness;
   const active = bundle.findings.filter((f) => ["open", "needs_review"].includes(f.status));
