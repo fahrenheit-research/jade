@@ -35,7 +35,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import __version__, cbom, ctlogs, db, entitlement, gitrepo, model, netguard, plan, reports, risk, scanner, siteprobe, sitescan, timelines
+from . import __version__, jadepass, cbom, ctlogs, db, entitlement, gitrepo, model, netguard, plan, reports, risk, scanner, siteprobe, sitescan, timelines
 from .rules import SKIP_DIRS
 from .rules.certs import is_private_key_path, redact_private_keys
 
@@ -202,7 +202,9 @@ def hosted_settings(use_model: bool = True) -> dict:
     s = dict(db.DEFAULT_SETTINGS)
     s["model_endpoint"] = os.environ.get("JADE_MODEL_URL", s["model_endpoint"])
     s["model_name"] = os.environ.get("JADE_MODEL_NAME", s["model_name"])
-    s["model_enabled"] = bool(use_model and db.model_api_key())
+    s["model_enabled"] = False  # BETA: the console's own review model is off; Jade v1 runs in jadepass.py
+    s["model_endpoint"] = (os.environ.get("JADE_UPSTREAM_URL") or os.environ.get("JADE_API_BASE") or "https://model.invalid").rstrip("/")
+    s["model_name"] = "jade-v1"
     s["allow_git_clone"] = False
     return s
 
@@ -223,8 +225,9 @@ def info():
     s = hosted_settings()
     return {
         "hosted": db.HOSTED, "version": __version__,
-        "model": {"endpoint_host": _host(s["model_endpoint"]), "name": s["model_name"], "key_configured": bool(db.model_api_key()),
-                  "enabled": s["model_enabled"], "concurrency": s["model_concurrency"], "max_tokens": s["max_tokens"]},
+        "model": {"endpoint_host": "Jade gateway (private)", "name": "Jade v1", "key_configured": False,
+                  "enabled": False, "concurrency": 8, "max_tokens": 8192},
+        "jade": jadepass.status(),
         "limits": {"upload_mb": MAX_UPLOAD_BYTES // (1024 * 1024), "request_body_mb": 4.4, "scans_per_hour": LIMITS["scan"][0],
                    "time_budget_s": REQUEST_BUDGET,
                    "site_scans_per_hour": LIMITS["site"][0], "repo_scans_per_hour": LIMITS["repo"][0],
@@ -232,12 +235,17 @@ def info():
                    "repo_kept_mb": gitrepo.STREAM_MAX_KEPT_BYTES // (1024 * 1024), "model_review_cap": MODEL_REVIEW_CAP},
         "entitlement": {"mode": entitlement.mode(), "locked_sections": entitlement.LOCKED_SECTIONS},
         "samples": [{k: v for k, v in s_.items() if k != "path"} | {"available": s_["path"].is_dir()} for s_ in SAMPLES.values()],
-        "network": netguard.status() | {"allowed_ips": []},
+        "network": netguard.status() | {"allowed_ips": [], "allowed_host": "Jade gateway (private)"},
     }
 
 
 @router.post("/api/hosted/test-model")
 def test_model():
+    st = jadepass.status()
+    return {"ok": st["online"], "model": "Jade v1", "detail": "Jade v1 answered." if st["online"] else "Jade v1 is offline; scans use the rule checks."}
+
+
+def _old_test_model():
     s = hosted_settings()
     if not db.model_api_key():
         return {"ok": False, "error": "No API key is configured for the model endpoint, so Jade runs on its rule engine only."}
@@ -260,6 +268,26 @@ def test_model():
 
 def _rows(sql: str, args=()) -> list[dict]:
     return [db.row(r) for r in db.conn().execute(sql, args)]
+
+
+def _strip_private(text: str) -> str:
+    """Remove private key blocks, including ones inside a diff (lines prefixed with ' ', '+' or '-')."""
+    import re as _re
+    out, skip = [], False
+    for line in text.split("\n"):
+        body = line[1:] if line[:1] in (" ", "+", "-") and "-----" in line[1:6] else line
+        if _re.search(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY( BLOCK)?-----", line) or "PuTTY-User-Key-File" in line:
+            skip = True
+            out.append(line[:1] + "[private key removed]" if line[:1] in (" ", "+", "-") else "[private key removed]")
+            if _re.search(r"-----END [A-Z0-9 ]*PRIVATE KEY", line):
+                skip = False
+            continue
+        if skip:
+            if _re.search(r"-----END [A-Z0-9 ]*PRIVATE KEY", line) or line.strip().startswith("Private-MAC:") or body.strip().startswith("Private-MAC:"):
+                skip = False
+            continue
+        out.append(line)
+    return "\n".join(out)
 
 
 def export_bundle(project: dict, scan_id: str, source_root: Path | None) -> dict:
@@ -285,6 +313,14 @@ def export_bundle(project: dict, scan_id: str, source_root: Path | None) -> dict
                 continue
             total += size
             sources[rel] = lines
+    # BETA: patches and snippets carry context lines; never let private key material through them.
+    for f in findings:
+        d = f.get("data") or {}
+        for k in ("patch", "snippet", "rationale", "fix"):
+            if isinstance(d.get(k), str) and ("PRIVATE KEY" in d[k] or "PuTTY-User-Key-File" in d[k]):
+                d[k] = _strip_private(d[k])
+        if isinstance(f.get("snippet"), str) and ("PRIVATE KEY" in f["snippet"] or "PuTTY-User-Key-File" in f["snippet"]):
+            f["snippet"] = _strip_private(f["snippet"])
     proj = {k: project[k] for k in ("id", "name", "source_type", "git_branch", "git_commit", "created_at")}
     proj["source_path"] = "(hosted)"
     return {"v": 1, "project": proj, "scan": scan, "findings": findings, "systems": systems, "plan": pl, "sources": sources,
@@ -452,6 +488,8 @@ def result_event(bundle: dict) -> dict:
             p = rehydrate(BundleIn(**{k: bundle[k] for k in BUNDLE_KEYS if k in bundle}))
             rk = risk.compute(p["id"])
         ev["free"] = entitlement.free_view(bundle, rk["readiness"], rk["ranked"])
+        ev["free"]["jade"] = jadepass.free_part(bundle.get("jade"), [t["id"] for t in ev["free"].get("top_findings", [])])
+        ev["free"]["scope"]["model_used"] = bool((bundle.get("jade") or {}).get("online"))
         ev["sealed"] = entitlement.seal(bundle)
         ev["entitlement"] = entitlement.entitlement_info(bundle["scan"]["id"])
     except Exception as e:  # the free view must never cost the user their result in dev mode
@@ -506,6 +544,10 @@ def _run_hosted_scan(name: str, root: Path, settings: dict, q: "queue.Queue[dict
                 q.put({"type": "error", "detail": s.get("error") or "The scan did not complete."})
                 return
             bundle = export_bundle(project, scan_id, root)
+            try:
+                bundle["jade"] = jadepass.for_tree(root, q.put)
+            except Exception:
+                bundle["jade"] = {"online": False, "calls": [], "notice": jadepass.OFFLINE_NOTE}
             if git:
                 bundle["repo"] = git
                 bundle["project"]["source_path"] = git.get("web_url", "(hosted)")
@@ -643,7 +685,12 @@ def site_scan(body: SiteIn, request: Request):
                 site["ct"] = ct
                 q.put({"type": "progress", "log": (f"Certificate Transparency ({'Cert Spotter' if ct.get('source') == 'certspotter' else 'crt.sh'}): {ct['total']} unexpired certificates, {ct['sampled']} with key details"
                                                    if ct["status"] == "ok" else "Certificate Transparency inventory skipped: certificate logs unavailable")})
-            q.put(result_event(sitescan.build_bundle(site, settings, q.put)))
+            b = sitescan.build_bundle(site, settings, q.put)
+            try:
+                b["jade"] = jadepass.for_site(site, q.put)
+            except Exception:
+                b["jade"] = {"online": False, "calls": [], "notice": jadepass.OFFLINE_NOTE}
+            q.put(result_event(b))
         except siteprobe.SiteError as e:
             q.put({"type": "error", "detail": str(e)})
         except Exception as e:

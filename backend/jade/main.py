@@ -21,6 +21,8 @@ app.include_router(hosted.router)
 app.include_router(access.router)
 app.include_router(hosted_v5.router)
 app.include_router(payments.router)
+from . import apikeys  # noqa: E402  self-serve API keys for /api/v1
+app.include_router(apikeys.router)
 STATIC = Path(os.environ.get("JADE_STATIC", Path(__file__).resolve().parents[2] / "frontend" / "dist"))
 BROWSE_ROOTS = [Path(p) for p in os.environ.get("JADE_BROWSE_ROOTS", "").split(os.pathsep) if p] or [
     Path.home(), Path(__file__).resolve().parents[2] / "sample-repo"]
