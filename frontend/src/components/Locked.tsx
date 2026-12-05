@@ -63,9 +63,11 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
     try { await buyUnlock(); }
     catch (x: any) { setErr(x.message || "We could not start the payment just now."); }
   }
-  const label = payState === "starting" ? "Taking you to Stripe"
+  // Wording follows the common hosted-checkout pattern: this button only opens Stripe's page, where the
+  // buyer actually pays, so it says "Continue to checkout" rather than "Pay" or "Buy".
+  const label = payState === "starting" ? "Opening secure checkout"
     : payState === "confirming" ? "Confirming your payment"
-    : price ? `Unlock the full report for ${price.display}` : "Unlock the full report";
+    : "Continue to checkout";
   return (
     <section className={`dk-card dk-unlock ${compact ? "compact" : ""}`} aria-label="Unlock the full report">
       <span className="lk-ic pro" aria-hidden><I.lock /></span>
@@ -81,7 +83,17 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
       <div className="u-side">
         {price && <p className="u-price"><b>{price.display}</b><span>this scan</span></p>}
         {payments
-          ? <button className="btn dark" onClick={buy} disabled={!rec || payState !== ""} aria-describedby="u-soon">{payState ? label : "Unlock full report"}<I.arrow /></button>
+          ? <>
+              <button className={`btn dark u-pay ${payState ? "is-busy" : ""}`} onClick={buy} disabled={!rec || payState !== ""} aria-describedby="u-soon" aria-busy={!!payState}>
+                {payState ? <span className="u-spin" aria-hidden /> : null}
+                <span>{label}</span>
+                {!payState && <I.arrow />}
+              </button>
+              <p className={`u-stripe ${payState === "starting" ? "go" : ""}`} aria-live="polite">
+                <I.lock /><span>{payState === "starting" ? "Redirecting to Stripe" : "Secure payment by Stripe"}</span>
+                {payState === "starting" && <i className="u-dots" aria-hidden><b /><b /><b /></i>}
+              </p>
+            </>
           : <button className="btn dark" onClick={() => setSoon(true)} aria-describedby="u-soon">Unlock full report<I.arrow /></button>}
         <p id="u-soon" className="u-soon" aria-live="polite">
           {payments
