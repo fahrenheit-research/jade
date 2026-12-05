@@ -3080,3 +3080,6 @@ html .lock2 .btn.lk-go:disabled { color: #fff !important; }
 .dk-rows .n, .pl-no, .pl-steps2 .n, .lc-copy { border-radius: 50%; }
 .pl-no.lg { border-radius: 50%; }
 .tb-links { margin-right: -10px; }
+@media (max-width: 760px) {
+  .tb-links a { width: auto; padding: 0 10px; font-size: 14px; }
+}

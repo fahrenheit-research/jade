@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Lockup } from "./components/brand";
 import { Icon } from "./components/ui";
-import { I } from "./components/kit";
 import { Sidebar } from "./components/Shell";
 import Findings from "./pages/Findings";
 import InventoryPage from "./pages/Inventory";
@@ -29,8 +28,8 @@ function Top() {
         <div className="right">
           {onStart ? <>
             <nav className="tb-links" aria-label="Console">
-              <Link to="/local" aria-label="Run locally"><I.server /><span>Run locally</span></Link>
-              <Link to="/api-access" aria-label="API access"><I.key /><span>API access</span></Link>
+              <Link to="/local">Run locally</Link>
+              <Link to="/api-access">API access</Link>
             </nav>
           </> : <>
             {loc.pathname !== "/api-access" && <Link to="/api-access" className="btn ghost sm">API access</Link>}
