@@ -2090,3 +2090,6 @@ body { font-size: 16px; color: var(--body); }
 }
 .start .hero.dk.busy { min-height: 0; padding-bottom: 56px; }
 .start .scan-card .sc-time b { font-family: var(--sans); font-variant-numeric: tabular-nums; }
+
+/* every button is a full pill, matching Run Jade locally */
+.btn, a.btn, button.btn, .btn.sm, .btn.lg, .btn.xs, .page-head .btn, .topbar .btn, .proj-strip .btn, .ov .btn, .fr .btn { border-radius: 999px; }
