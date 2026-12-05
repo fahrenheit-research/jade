@@ -150,17 +150,19 @@ export function PayHandoff() {
   return createPortal(
     <div className={`ph ${going ? "go" : "back"}`} role="status" aria-live="assertive">
       <div className="ph-card">
-        <div className="ph-path" aria-hidden>
-          <span className={`ph-node ph-mark ${going ? "" : "ph-target"}`}><JadeMark size={22} />{!going && <><i className="ph-ring" /><i className="ph-ring r2" /></>}</span>
-          <span className="ph-line"><i /><i /><i /></span>
-          <span className={`ph-node ph-dest ${going ? "ph-target" : ""}`}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="5" y="10.5" width="14" height="9.5" rx="2.2" />
-              <path className="ph-shackle" d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
-              <circle cx="12" cy="15.2" r="1.1" fill="currentColor" stroke="none" />
-            </svg>
-            {going && <><i className="ph-ring" /><i className="ph-ring r2" /></>}
-          </span>
+        <div className="ph-hero" aria-hidden>
+          <div className="ph-path" aria-hidden>
+            <span className={`ph-node ph-mark ${going ? "" : "ph-target"}`}><JadeMark size={22} />{!going && <><i className="ph-ring" /><i className="ph-ring r2" /></>}</span>
+            <span className="ph-line"><i /><i /><i /></span>
+            <span className={`ph-node ph-dest ${going ? "ph-target" : ""}`}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="10.5" width="14" height="9.5" rx="2.2" />
+                <path className="ph-shackle" d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+                <circle cx="12" cy="15.2" r="1.1" fill="currentColor" stroke="none" />
+              </svg>
+              {going && <><i className="ph-ring" /><i className="ph-ring r2" /></>}
+            </span>
+          </div>
         </div>
         <h2>{going ? "Taking you to secure checkout" : "Confirming your payment"}</h2>
         <p>{going
