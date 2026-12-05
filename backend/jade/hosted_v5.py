@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from . import cbom, db, entitlement, hosted, plan, reports, risk, sbom
+from . import cbom, db, entitlement, hosted, payments, plan, reports, risk, sbom
 from .rules.base import Candidate
 
 router = APIRouter()
@@ -39,17 +39,25 @@ class MintIn(BaseModel):
 def entitlement_status():
     return {"mode": entitlement.mode(), "locked_sections": entitlement.LOCKED_SECTIONS,
             "free_view": ["grade", "score", "verdict", "scope", "top_findings"],
-            "unlock": {"mint": "/api/hosted/unlock/mint", "full": "/api/hosted/full", "actions": "/api/hosted/full/{action}"}}
+            "payments": payments.configured(), "team_unlock": bool(entitlement.team_unlock_pin()),
+            "unlock": {"mint": "/api/hosted/unlock/mint", "full": "/api/hosted/full", "actions": "/api/hosted/full/{action}",
+                       "checkout": "/api/hosted/checkout/start", "confirm": "/api/hosted/checkout/confirm",
+                       "price": "/api/hosted/checkout/price"}}
 
 
 @router.post("/api/hosted/unlock/mint")
 def mint_unlock(body: MintIn, request: Request):
-    """Admin: mint an unlock token for one scan. Needs the access PIN in the body as well as the session cookie.
-    Stripe's webhook will call the same entitlement.mint() later."""
+    """Mint an unlock token for one scan by hand, for a demonstration or a directly invoiced customer.
+
+    Needs JADE_TEAM_UNLOCK_PIN in the body as well as the session cookie. That is a different secret from the
+    console's access PIN on purpose: the access PIN is shared with everyone who uses the console, so accepting it
+    here would let anyone who can run a scan unlock its report for nothing. A paid checkout reaches the same
+    entitlement.mint() through payments.py.
+    """
     hosted.check_limit(request, "pin")
-    pin = hosted.access_pin()
+    pin = entitlement.team_unlock_pin()
     if not pin:
-        raise HTTPException(503, "The access PIN has not been configured for this deployment.")
+        raise HTTPException(503, "Courtesy unlock is not switched on for this deployment.")
     if not hmac.compare_digest(body.pin.strip().encode(), pin.encode()):
         raise HTTPException(401, "That PIN is not right.")
     try:

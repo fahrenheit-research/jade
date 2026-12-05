@@ -11,17 +11,17 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, cbom, db, hosted, hosted_v5, model, netguard, plan, reports, risk, scanner
+from . import __version__, access, cbom, db, hosted, hosted_v5, model, netguard, payments, plan, reports, risk, scanner
 from .rules.certs import is_private_key_path, redact_private_keys
 
 app = FastAPI(title="Jade Console", version=__version__, docs_url=None if db.HOSTED else "/docs",
               redoc_url=None, openapi_url=None if db.HOSTED else "/openapi.json")
 app.middleware("http")(hosted.gate_middleware)
 app.include_router(hosted.router)
+app.include_router(access.router)
 app.include_router(hosted_v5.router)
-from . import betaweb  # noqa: E402  BETA: dummy checkout and Jade Pro entitlement
-app.include_router(betaweb.router)
-from . import apikeys  # noqa: E402  BETA: self-serve API keys for /api/v1
+app.include_router(payments.router)
+from . import apikeys  # noqa: E402  self-serve API keys for /api/v1
 app.include_router(apikeys.router)
 STATIC = Path(os.environ.get("JADE_STATIC", Path(__file__).resolve().parents[2] / "frontend" / "dist"))
 BROWSE_ROOTS = [Path(p) for p in os.environ.get("JADE_BROWSE_ROOTS", "").split(os.pathsep) if p] or [

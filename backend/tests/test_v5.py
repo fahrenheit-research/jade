@@ -13,7 +13,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from jade import ctlogs, entitlement, gitrepo, hosted, hosted_v5, netguard, sbom, scanner
+from jade import ctlogs, db, entitlement, gitrepo, hosted, hosted_v5, netguard, sbom, scanner
 from jade.rules.base import Candidate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -499,6 +499,7 @@ def test_free_view_shape():
 def test_enforced_mode_withholds_full_data(client, monkeypatch):
     monkeypatch.setenv("JADE_UNLOCK_SECRET", "s3cret")
     monkeypatch.setenv("JADE_ACCESS_PIN", "123456")
+    monkeypatch.setenv("JADE_TEAM_UNLOCK_PIN", "venus-884")
     ev = hosted.result_event(_site_bundle())
     assert "bundle" not in ev and ev["locked"] is True and ev["sealed"].startswith("js1.")
     sid = ev["free"]["scan_id"]
@@ -507,7 +508,7 @@ def test_enforced_mode_withholds_full_data(client, monkeypatch):
     assert client.post("/api/hosted/full/cbom", json={"sealed": ev["sealed"]}).status_code == 402
     # admin mint needs the PIN
     assert client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "000000"}).status_code == 401
-    tok = client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "123456"}).json()["token"]
+    tok = client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "venus-884"}).json()["token"]
     full = client.post("/api/hosted/full", json={"sealed": ev["sealed"], "unlock_token": tok})
     assert full.status_code == 200 and full.json()["bundle"]["scan"]["id"] == sid
     bundle = full.json()["bundle"]
@@ -522,8 +523,73 @@ def test_enforced_mode_withholds_full_data(client, monkeypatch):
     pdf = client.post("/api/hosted/full/report?kind=board", json={"sealed": ev["sealed"]}, headers={"X-Jade-Unlock": tok})
     assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
     # a token for another scan does not open this one
-    other = client.post("/api/hosted/unlock/mint", json={"scan_id": "scan_other", "pin": "123456"}).json()["token"]
+    other = client.post("/api/hosted/unlock/mint", json={"scan_id": "scan_other", "pin": "venus-884"}).json()["token"]
     assert client.post("/api/hosted/full", json={"sealed": ev["sealed"], "unlock_token": other}).status_code == 402
+
+
+def test_the_team_pin_is_not_the_console_pin(client, monkeypatch):
+    """Everyone who can reach the console knows the access PIN. If that PIN also minted unlock
+    tokens, anyone who can run a scan could unlock its report for nothing."""
+    monkeypatch.setenv("JADE_UNLOCK_SECRET", "s3cret")
+    monkeypatch.setenv("JADE_ACCESS_PIN", "123456")
+    monkeypatch.setenv("JADE_TEAM_UNLOCK_PIN", "venus-884")
+    sid = hosted.result_event(_site_bundle())["free"]["scan_id"]
+    assert client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "123456"}).status_code == 401
+    ok = client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "venus-884"})
+    assert ok.status_code == 200 and entitlement.token_ok(ok.json()["token"], sid)
+
+
+def test_team_unlock_is_off_unless_its_own_pin_is_set(client, monkeypatch):
+    """No fallback to the access PIN: unset means the courtesy unlock simply does not exist."""
+    monkeypatch.setenv("JADE_UNLOCK_SECRET", "s3cret")
+    monkeypatch.setenv("JADE_ACCESS_PIN", "123456")
+    monkeypatch.delenv("JADE_TEAM_UNLOCK_PIN", raising=False)
+    sid = hosted.result_event(_site_bundle())["free"]["scan_id"]
+    assert client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "123456"}).status_code == 503
+
+
+def test_the_hosted_deployment_cannot_serve_results_with_the_paywall_off(monkeypatch):
+    """Every entitlement check in the codebase keys off enforced(), so one missing environment
+    variable used to switch the whole paywall off at once, silently, and give the full report away.
+    In the hosted deployment the paywall holds whether or not the secret survived the last deploy."""
+    monkeypatch.delenv("JADE_UNLOCK_SECRET", raising=False)
+    monkeypatch.setattr(db, "HOSTED", True)
+    assert entitlement.enforced() is True
+    ev = hosted.result_event(_site_bundle())
+    assert "bundle" not in ev and ev["locked"] is True and ev["sealed"].startswith("js1.")
+
+
+def test_running_jade_yourself_without_the_secret_still_opens_everything(monkeypatch):
+    """The offline console is the product for people who run Jade on their own machine. The paywall
+    is a hosted-deployment concern and must not appear there."""
+    monkeypatch.delenv("JADE_UNLOCK_SECRET", raising=False)
+    monkeypatch.setattr(db, "HOSTED", False)
+    assert entitlement.enforced() is False
+    assert hosted.result_event(_site_bundle())["locked"] is False
+
+
+def test_hosted_without_the_unlock_secret_locks_everyone_out_rather_than_in(client, monkeypatch):
+    """Fail closed, not open. Without JADE_UNLOCK_SECRET the signing key falls back to a derivation
+    from the console access PIN, which everyone who uses the console knows, so it must not be used to
+    sign a paid entitlement. Refusing to mint locks the report away from everybody, including us,
+    which is the right way round: the alternative is a paywall anyone with the PIN can forge."""
+    monkeypatch.delenv("JADE_UNLOCK_SECRET", raising=False)
+    monkeypatch.setenv("JADE_ACCESS_PIN", "123456")
+    monkeypatch.setenv("JADE_TEAM_UNLOCK_PIN", "venus-884")
+    monkeypatch.setattr(db, "HOSTED", True)
+    sid = hosted.result_event(_site_bundle())["free"]["scan_id"]
+    assert client.post("/api/hosted/unlock/mint", json={"scan_id": sid, "pin": "venus-884"}).status_code == 503
+
+
+def test_a_token_forged_from_the_fallback_key_is_not_accepted(monkeypatch):
+    """The whole point of refusing to mint is that such a token must not verify either."""
+    monkeypatch.delenv("JADE_UNLOCK_SECRET", raising=False)
+    monkeypatch.setenv("JADE_ACCESS_PIN", "123456")
+    monkeypatch.setattr(db, "HOSTED", False)
+    forged = entitlement.mint("scan_abc")["token"]        # mintable while running locally
+    assert entitlement.token_ok(forged, "scan_abc")
+    monkeypatch.setattr(db, "HOSTED", True)               # same key, but now a hosted deployment
+    assert not entitlement.token_ok(forged, "scan_abc")
 
 
 def test_dev_mode_full_endpoints_open(client):

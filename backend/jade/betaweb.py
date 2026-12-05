@@ -1,16 +1,14 @@
-"""BETA hardening and the dummy checkout (Fahrenheit Research, 5 Dec 2026).
+"""Request hardening for the hosted console and the product API (ported from the v2 beta, Fahrenheit Research).
 
 - Security headers on every API response, a same-site Origin check and a content-type allow list on POST.
 - PIN lockout (5 wrong PINs per address per 10 minutes, 40 globally) on top of the console's PIN gate.
-- Dummy checkout: POST /api/hosted/checkout takes only {plan, scan_id}. No card data is ever accepted, sent or stored; the browser
-  never sends the card fields. On success it sets a server-signed "Jade Pro" cookie (HMAC under a key derived from
-  JADE_UNLOCK_SECRET) and returns an unlock token for the scan; POST /api/hosted/pro/token mints tokens for later scans while
-  the Pro cookie is valid. Test mode only: no payment is taken and no payment provider is contacted.
+- Every scan request counts against JADE_SCAN_LIMIT per address per 10 minutes.
+
+The v2 beta's test-mode checkout (POST /api/hosted/checkout, /api/hosted/pro, /api/hosted/pro/token) is deliberately NOT
+ported: it minted unlock tokens without any payment, which would bypass the Stripe paywall in payments.py.
 """
 from __future__ import annotations
 
-import hashlib
-import hmac
 import os
 import re
 import threading
@@ -18,14 +16,11 @@ import time
 from collections import defaultdict, deque
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
 
-from . import entitlement, hosted
+from . import hosted
 
-router = APIRouter()
-hosted.LIMITS.setdefault("checkout", (20, 600))
 # Every scan request counts, valid or not (as in the one-page beta): JADE_SCAN_LIMIT per address per 10 minutes.
 hosted.LIMITS.setdefault("scanall", (int(os.environ.get("JADE_SCAN_LIMIT", "30")), 600))
 SCAN_PATHS = ("/api/hosted/scan", "/api/hosted/site-scan", "/api/hosted/repo-scan", "/api/hosted/sbom-import", "/api/hosted/cbom-import")
@@ -42,8 +37,6 @@ SEC_HEADERS = {
 }
 RAW_BODY_PATHS = ("/api/hosted/sbom-import", "/api/hosted/cbom-import")
 PRO_COOKIE = "jade_pro"
-PRO_HOURS = 8
-PLANS = {"pro": {"name": "Jade Pro", "price": "USD 49", "period": "per month", "test": True}}
 
 _lock = threading.Lock()
 _fails: dict[str, deque] = defaultdict(deque)
@@ -111,71 +104,8 @@ async def harden(request: Request, call_next):
     return _headers(resp)
 
 
-# ------------------------------------------------------------------ Jade Pro (dummy checkout)
-def _pro_key() -> bytes:
-    return entitlement._key("pro-v1")
-
-
-def _pro_sign(exp: int, nonce: str) -> str:
-    mac = hmac.new(_pro_key(), f"pro|{exp}|{nonce}".encode(), hashlib.sha256).hexdigest()
-    return f"p1.{exp}.{nonce}.{mac}"
-
-
+# ------------------------------------------------------------------ Jade Pro (API key tier)
 def pro_ok(request: Request) -> int:
-    """Returns the expiry if the Jade Pro cookie is valid, else 0."""
-    v = request.cookies.get(PRO_COOKIE, "")
-    parts = v.split(".")
-    if len(parts) != 4 or parts[0] != "p1" or not parts[1].isdigit() or not re.fullmatch(r"[0-9a-f]{16}", parts[2]):
-        return 0
-    exp = int(parts[1])
-    if exp < time.time():
-        return 0
-    return exp if hmac.compare_digest(_pro_sign(exp, parts[2]), v) else 0
-
-
-class CheckoutIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")  # card fields are never accepted
-    plan: str = Field("pro", max_length=16)
-    scan_id: str | None = Field(None, max_length=64)
-
-
-class TokenIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    scan_id: str = Field(min_length=3, max_length=64)
-
-
-@router.get("/api/hosted/pro")
-def pro_status(request: Request):
-    exp = pro_ok(request)
-    return {"pro": bool(exp), "expires_at": exp or None, "plans": PLANS, "test_mode": True}
-
-
-@router.post("/api/hosted/checkout")
-def checkout(body: CheckoutIn, request: Request):
-    hosted.check_limit(request, "checkout")
-    if body.plan not in PLANS:
-        raise HTTPException(400, "Unknown plan.")
-    if not entitlement.enforced():
-        raise HTTPException(503, "Checkout is not configured on this deployment.")
-    exp = int(time.time()) + PRO_HOURS * 3600
-    out = {"ok": True, "test_mode": True, "plan": PLANS[body.plan]["name"], "amount_charged": "none (test mode)",
-           "receipt": "test_" + os.urandom(6).hex(), "pro_until": exp}
-    if body.scan_id:
-        try:
-            out["unlock"] = entitlement.mint(body.scan_id, 1)
-        except entitlement.EntitlementError as e:
-            raise HTTPException(e.status, str(e))
-    resp = JSONResponse(out)
-    resp.set_cookie(PRO_COOKIE, _pro_sign(exp, os.urandom(8).hex()), max_age=PRO_HOURS * 3600, httponly=True, secure=True,
-                    samesite="strict", path="/")
-    return resp
-
-
-@router.post("/api/hosted/pro/token")
-def pro_token(body: TokenIn, request: Request):
-    if not pro_ok(request):
-        raise HTTPException(402, "Jade Pro is not active in this browser.", headers={"X-Jade-Locked": "1"})
-    try:
-        return entitlement.mint(body.scan_id, 1)
-    except entitlement.EntitlementError as e:
-        raise HTTPException(e.status, str(e))
+    """The v2 beta's Jade Pro cookie came from the test-mode checkout, which is not ported. A Stripe payment buys one
+    report, not a plan, so no browser is Pro here and self-serve API keys are issued on the free tier."""
+    return 0

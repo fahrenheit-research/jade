@@ -152,7 +152,6 @@ export default function ApiAccess() {
             </table>
           )}
           <p className="xs muted" style={{ marginTop: 12 }}>Request body up to 3 MB, 25 files or one zip per scan, chat context 12,288 tokens. When the Jade model is busy or offline, a scan returns HTTP 503 with the rule-based result in <span className="mono">fallback</span>.</p>
-          {tier === "free" && <p className="xs" style={{ marginTop: 10 }}>Unlock Jade Pro (test mode, no payment taken) from any report, then regenerate your key for the Pro limits.</p>}
           {lim && <p className="xs muted" style={{ marginTop: 6 }}>Your tier now: {lim.scans_per_hour} scans per hour.</p>}
         </div>
 

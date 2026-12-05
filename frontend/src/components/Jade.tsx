@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import { JadeFree, JadeResult } from "../api";
 import { downloadText, useJade } from "../store";
 import { Icon, Sev } from "./ui";
@@ -139,80 +138,5 @@ function Section({ id, open, setOpen, title, children }: { id: string; open: str
       <button className="jsec-h" aria-expanded={on} onClick={() => setOpen(on ? null : id)}><span>{title}</span><Icon.arrow /></button>
       {on && <div className="jsec-b">{children}</div>}
     </div>
-  );
-}
-
-/** Dummy checkout. Test mode only: the card fields stay in this page and are never sent anywhere. */
-export function Checkout({ onClose }: { onClose: () => void }) {
-  const { payUnlock, applyUnlock, rec } = useJade();
-  const [token, setToken] = useState<string | null>(null);
-  const [opening, setOpening] = useState(false);
-  async function finish() {
-    if (token) { setOpening(true); try { await applyUnlock(token); } catch { /* the toast shows errors */ } }
-    onClose();
-  }
-  const [stage, setStage] = useState<"form" | "paying" | "done" | "error">("form");
-  const [card, setCard] = useState({ name: "", number: "4242 4242 4242 4242", exp: "12 / 34", cvc: "123" });
-  const [err, setErr] = useState("");
-  const [receipt, setReceipt] = useState("");
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && stage !== "paying") (stage === "done" ? finish() : onClose()); };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [stage, token]);
-  async function pay(e: React.FormEvent) {
-    e.preventDefault();
-    setStage("paying"); setErr("");
-    try {
-      const [r] = await Promise.all([payUnlock(), new Promise((res) => setTimeout(res, 1800))]);
-      setReceipt(r.receipt);
-      setToken(r.unlock?.token || null);
-      setCard({ name: "", number: "", exp: "", cvc: "" });
-      setStage("done");
-    } catch (x: any) { setErr(x.message || "That did not work."); setStage("error"); }
-  }
-  return createPortal(
-    <div className="co-back" role="dialog" aria-modal="true" aria-label="Checkout" onClick={(e) => { if (e.target === e.currentTarget && stage !== "paying") (stage === "done" ? finish() : onClose()); }}>
-      <div className="co">
-        <div className="co-test"><b>Test mode:</b> no real payment is taken. Card details stay in this page and are never sent.</div>
-        {stage === "done" ? (
-          <div className="co-done">
-            <span className="co-tick" aria-hidden>✓</span>
-            <h2>Payment confirmed</h2>
-            <p className="small">Jade Pro is active in this browser for the next 8 hours (test mode). Every scan you run now opens the full report.</p>
-            <p className="xs muted mono">Receipt {receipt} · amount charged: none (test mode)</p>
-            <button className="btn primary lg" onClick={finish} disabled={opening}>{opening ? "Opening the full report" : <>View the full report <Icon.arrow /></>}</button>
-          </div>
-        ) : (
-          <div className="co-grid">
-            <div className="co-plan">
-              <h3>Jade Pro</h3>
-              <p className="co-price"><b className="num">USD 49</b> <span className="xs muted">per month</span></p>
-              <ul className="small">
-                <li>Full findings with fixes and patches</li>
-                <li>Cryptographic inventory and CBOM export</li>
-                <li>Jade model analysis in full</li>
-                <li>Risk by system and the migration plan</li>
-                <li>Board and engineering PDF reports</li>
-              </ul>
-              {rec && <p className="xs muted">Unlocks: {rec.free.scope.name}</p>}
-            </div>
-            <form className="co-form" onSubmit={pay} autoComplete="off">
-              <label>Name on card<input value={card.name} onChange={(e) => setCard({ ...card, name: e.target.value })} placeholder="Any name" autoComplete="off" name="jt-name" /></label>
-              <label>Card number<input value={card.number} onChange={(e) => setCard({ ...card, number: e.target.value })} inputMode="numeric" autoComplete="off" name="jt-num" /></label>
-              <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
-                <label style={{ flex: 1 }}>Expiry<input value={card.exp} onChange={(e) => setCard({ ...card, exp: e.target.value })} autoComplete="off" name="jt-exp" /></label>
-                <label style={{ flex: 1 }}>CVC<input value={card.cvc} onChange={(e) => setCard({ ...card, cvc: e.target.value })} autoComplete="off" name="jt-cvc" /></label>
-              </div>
-              <p className="xs muted">Use the test card 4242 4242 4242 4242, or type anything. Nothing here leaves your browser.</p>
-              {stage === "error" && <p className="xs err-text">{err}</p>}
-              <button className="btn primary lg co-pay" disabled={stage === "paying"}>{stage === "paying" ? <><span className="co-spin" aria-hidden /> Processing payment</> : "Pay USD 49 (test)"}</button>
-              <button type="button" className="linkbtn" onClick={onClose} disabled={stage === "paying"}>Cancel</button>
-            </form>
-          </div>
-        )}
-      </div>
-    </div>,
-    document.body,
   );
 }

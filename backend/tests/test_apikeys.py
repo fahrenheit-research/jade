@@ -218,13 +218,14 @@ def test_revoke_pasted_key_and_bad_input(client, env):
     assert client.post("/api/hosted/api-keys", json={}, headers={"Origin": "https://evil.example"}).status_code == 403
 
 
-def test_pro_tier_after_dummy_checkout(client):
+def test_no_dummy_checkout_and_keys_stay_free(client):
+    """The v2 beta's test-mode checkout minted unlock tokens without payment; it must not exist beside Stripe."""
     signin(client)
-    assert client.post("/api/hosted/checkout", json={"plan": "pro"}, headers=ORIGIN).status_code == 200
-    st = client.get("/api/hosted/api-keys").json()
-    assert st["tier"] == "pro"
+    assert client.post("/api/hosted/checkout", json={"plan": "pro"}, headers=ORIGIN).status_code in (404, 405)
+    assert client.post("/api/hosted/pro/token", json={"scan_id": "scn_abc"}, headers=ORIGIN).status_code in (404, 405)
+    assert client.get("/api/hosted/api-keys").json()["tier"] == "free"
     k = client.post("/api/hosted/api-keys", json={}, headers=ORIGIN).json()
-    assert k["key"].startswith("jade_live_1.") and k["tier"] == "pro" and k["limits"]["scans_per_hour"] == 60
+    assert k["key"].startswith("jade_beta_1.") and k["tier"] == "free" and k["limits"]["scans_per_hour"] == 10
 
 
 def test_issue_rate_limited_per_address(client, monkeypatch):

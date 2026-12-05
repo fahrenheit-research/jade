@@ -117,7 +117,11 @@ export interface JadeResult {
   hndl?: { ranking: { rank: number; system: string; score?: number | null }[]; assumptions?: { lifetime: number; migration: number } };
   patch?: { target: string; found: boolean; diff: string };
 }
-export interface CheckoutResult { ok: boolean; receipt: string; plan: string; pro_until: number; unlock?: { token: string; scan_id: string } }
+/** What the unlock button costs, in the visitor's currency, as the server worked it out. */
+export interface CheckoutPrice { amount: number; currency: string; display: string; currencies: string[] }
+
+/** Which unlock routes this deployment actually offers. */
+export interface Entitlement { mode: "dev" | "enforced"; payments: boolean; team_unlock: boolean }
 
 export class LockedError extends Error {}
 export class PaywallError extends Error {}

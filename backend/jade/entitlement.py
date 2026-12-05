@@ -9,14 +9,17 @@ Nothing is stored on the server. Instead the full bundle is *sealed*: compressed
 server-only key, bound to the scan id. The browser keeps the sealed blob (it cannot read it) and sends it back with an
 unlock token when the user is entitled to the full view; the server opens it and returns or uses the full bundle.
 
-Unlock tokens are HMAC-SHA-256 signatures over (scan id, expiry) with JADE_UNLOCK_SECRET. Stripe will mint them later;
-for now an admin endpoint protected by the access PIN mints them.
+Unlock tokens are HMAC-SHA-256 signatures over (scan id, expiry) with JADE_UNLOCK_SECRET. A paid Stripe checkout
+mints one (see payments.py), and JADE_TEAM_UNLOCK_PIN mints one by hand for a demonstration or a customer we have
+invoiced directly. That PIN is deliberately *not* the console's access PIN: everyone who can reach the console knows
+that one, so reusing it would mean anyone who can run a scan could unlock its report for nothing.
 
 Modes:
 - enforced (JADE_UNLOCK_SECRET is set): the server sends only the free view and the sealed blob until a valid token
   for that scan id is presented;
-- dev (JADE_UNLOCK_SECRET is unset): the access PIN cookie, which every hosted route already requires, unlocks
-  everything, so the existing console keeps working and the result event still carries the full bundle.
+- dev (JADE_UNLOCK_SECRET is unset *and* this is not the hosted deployment): the access PIN cookie, which every
+  hosted route already requires, unlocks everything, so running Jade on your own machine keeps working and the
+  result event still carries the full bundle.
 """
 from __future__ import annotations
 
@@ -28,6 +31,8 @@ import os
 import re
 import time
 import zlib
+
+from . import db
 
 SEAL_PREFIX = "js1"
 TOKEN_PREFIX = "ju1"
@@ -54,7 +59,33 @@ class EntitlementError(Exception):
 
 
 def enforced() -> bool:
+    """Whether the full report is withheld until it is paid for.
+
+    Every entitlement check in the codebase keys off this one call, so a missing JADE_UNLOCK_SECRET
+    would otherwise turn the whole paywall off at once, silently, and give the full report away. The
+    hosted deployment therefore enforces regardless: without the secret the sealing key is derived
+    from the session secret instead, which still seals and still signs, so nothing leaks. Someone
+    running Jade on their own machine gets no paywall, which is the point of the offline product.
+    """
+    return db.HOSTED or bool(os.environ.get("JADE_UNLOCK_SECRET"))
+
+
+def signing_key_is_trustworthy() -> bool:
+    """Whether there is a real unlock secret, as opposed to the dev fallback.
+
+    The fallback key is derived from the session secret and the console access PIN. On your own
+    machine that is fine, because there is no paywall to defeat. In the hosted deployment it would
+    mean anyone who knows the access PIN, which is everyone who uses the console, could derive the
+    signing key from the source and forge a paid entitlement. So hosted mode will not sign or accept
+    a token without a real secret: the report stays locked for everyone, including us, which is the
+    right way round.
+    """
     return bool(os.environ.get("JADE_UNLOCK_SECRET"))
+
+
+def team_unlock_pin() -> str | None:
+    """The courtesy-unlock PIN, a different secret from hosted.access_pin(). Unset means no courtesy unlock."""
+    return os.environ.get("JADE_TEAM_UNLOCK_PIN") or None
 
 
 def mode() -> str:
@@ -126,6 +157,8 @@ def unseal(sealed: str) -> dict:
 # ------------------------------------------------------------------ unlock tokens
 
 def mint(scan_id: str, days: int | None = None) -> dict:
+    if db.HOSTED and not signing_key_is_trustworthy():
+        raise EntitlementError("Unlocking is not configured for this deployment.", 503)
     if not valid_scan_id(scan_id):
         raise EntitlementError("That scan id is not valid.", 400)
     exp = int(time.time() + 86400 * (days or TOKEN_DAYS))
@@ -134,6 +167,8 @@ def mint(scan_id: str, days: int | None = None) -> dict:
 
 
 def token_ok(token: str | None, scan_id: str) -> bool:
+    if db.HOSTED and not signing_key_is_trustworthy():
+        return False  # nothing was legitimately minted, so nothing may verify
     if not token or not valid_scan_id(scan_id):
         return False
     parts = token.strip().split(".")
