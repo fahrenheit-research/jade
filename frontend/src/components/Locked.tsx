@@ -42,9 +42,10 @@ export function LockedCard({ section, count, className = "c4" }: { section: stri
   );
 }
 
-/** The single call to action on a free view. Payment is not live yet; the team unlock is for demonstrations. */
+/** The single call to action on a free view: buy this one scan's full report, or, where the team has
+ * its own unlock PIN, open it by hand for a demonstration or a directly invoiced customer. */
 export function UnlockPanel({ compact }: { compact?: boolean }) {
-  const { teamUnlock, rec, say } = useJade();
+  const { teamUnlock, buyUnlock, payments, teamUnlockOn, price, payState, rec, say } = useJade();
   const [open, setOpen] = useState(false);
   const [soon, setSoon] = useState(false);
   const [pin, setPin] = useState("");
@@ -58,6 +59,14 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
     catch (x: any) { setErr(x.message || "That did not work."); }
     finally { setBusy(false); }
   }
+  async function buy() {
+    setErr("");
+    try { await buyUnlock(); }
+    catch (x: any) { setErr(x.message || "We could not start the payment just now."); }
+  }
+  const label = payState === "starting" ? "Taking you to Stripe"
+    : payState === "confirming" ? "Confirming your payment"
+    : price ? `Unlock the full report for ${price.display}` : "Unlock the full report";
   return (
     <section className={`unlock ${compact ? "compact" : ""}`} aria-label="Unlock the full report">
       <div className="u-tex" aria-hidden />
@@ -66,10 +75,17 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
         <h2>Unlock the full report</h2>
         <p>All findings with fixes and patches, the cryptographic inventory and CBOM, the library upgrade path, the migration plan and the board and engineering PDFs.</p>
         <div className="u-actions">
-          <button className="btn primary lg" onClick={() => setSoon(true)} aria-describedby="u-soon">Unlock the full report <Icon.arrow /></button>
-          {!open && rec && <button className="linkbtn" onClick={() => setOpen(true)}>Team unlock</button>}
+          {payments
+            ? <button className="btn primary lg" onClick={buy} disabled={!rec || payState !== ""} aria-describedby="u-soon">{label} <Icon.arrow /></button>
+            : <button className="btn primary lg" onClick={() => setSoon(true)} aria-describedby="u-soon">Unlock the full report <Icon.arrow /></button>}
+          {!open && rec && teamUnlockOn && <button className="linkbtn" onClick={() => setOpen(true)}>Team unlock</button>}
         </div>
-        <p id="u-soon" className={`u-soon ${soon ? "on" : ""}`} aria-live="polite">{soon ? "Online payment is coming soon. Until then, Fahrenheit Research can unlock a report for you." : "Online payment is coming soon."}</p>
+        <p id="u-soon" className={`u-soon ${payments || soon ? "on" : ""}`} aria-live="polite">
+          {payments
+            ? "One payment, one report. It unlocks this scan for good in this browser, and nothing is charged again."
+            : soon ? "Online payment is coming soon. Until then, Fahrenheit Research can unlock a report for you." : "Online payment is coming soon."}
+        </p>
+        {err && !open && <p className="xs err-text">{err}</p>}
         {open && (
           <form className="u-team" onSubmit={go}>
             <label className="xs muted" htmlFor="u-pin">Team unlock for this scan</label>

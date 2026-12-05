@@ -104,6 +104,12 @@ export interface Info {
   network: { offline_mode: boolean; allowed_host: string | null; blocked_attempts: number; model_requests: number };
 }
 
+/** What the unlock button costs, in the visitor's currency, as the server worked it out. */
+export interface CheckoutPrice { amount: number; currency: string; display: string; currencies: string[] }
+
+/** Which unlock routes this deployment actually offers. */
+export interface Entitlement { mode: "dev" | "enforced"; payments: boolean; team_unlock: boolean }
+
 export class LockedError extends Error {}
 export class PaywallError extends Error {}
 

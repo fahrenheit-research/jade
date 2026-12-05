@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { api, Bundle, Derived, importBom, Info, openFull, PlanData, postDownload, ResultEvent, ResultRec, saveBlob, ScanBody, ScanEvent, setUnlockToken, Status, streamScan, SystemRow, Timelines } from "./api";
+import { api, Bundle, CheckoutPrice, Derived, Entitlement, importBom, Info, openFull, PaywallError, PlanData, postDownload, ResultEvent, ResultRec, saveBlob, ScanBody, ScanEvent, setUnlockToken, Status, streamScan, SystemRow, Timelines } from "./api";
 import { kv } from "./idb";
 
 export interface ScanState {
@@ -18,6 +18,9 @@ interface Ctx {
   hydrated: boolean; bundle: Bundle | null; derived: Derived | null; deriving: boolean; recent: Recent[];
   /** The result on screen: free view and sealed blob. `bundle` is set only once the full view is unlocked (or in dev mode). */
   rec: ResultRec | null; unlocked: boolean; teamUnlock: (pin: string) => Promise<void>;
+  /** Paying for this one scan. `payState` drives the button while the buyer is away at Stripe. */
+  payments: boolean; teamUnlockOn: boolean; price: CheckoutPrice | null;
+  payState: "" | "starting" | "confirming"; buyUnlock: () => Promise<void>;
   scan: ScanState; startScan: (opts: { source: "sample" | "upload" | "site" | "git" | "sbom" | "cbom"; sample?: string; sampleName?: string; target?: string; url?: string; ref?: string; token?: string; username?: string; file?: Blob; fileName?: string; useModel: boolean }) => Promise<boolean>;
   timelines: Timelines | null;
   setStatus: (ids: string[], status: Status, reason?: string | null) => void;
@@ -49,6 +52,10 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
   const [scan, setScan] = useState<ScanState>(IDLE);
   const [toast, setToast] = useState("");
   const [timelines, setTimelines] = useState<Timelines | null>(null);
+  const [payments, setPayments] = useState(false);
+  const [teamUnlockOn, setTeamUnlockOn] = useState(false);
+  const [price, setPrice] = useState<CheckoutPrice | null>(null);
+  const [payState, setPayState] = useState<"" | "starting" | "confirming">("");
   const derivedFor = useRef(0);
 
   const say = useCallback((m: string) => { setToast(m); window.setTimeout(() => setToast((t) => (t === m ? "" : t)), 3600); }, []);
@@ -66,6 +73,10 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
     if (locked !== false) return;
     refreshInfo();
     api.get<Timelines>("/api/hosted/timelines").then(setTimelines).catch(() => {});
+    api.get<Entitlement>("/api/hosted/entitlement").then((e) => {
+      setPayments(!!e.payments); setTeamUnlockOn(!!e.team_unlock);
+      if (e.payments) api.get<CheckoutPrice>("/api/hosted/checkout/price").then(setPrice).catch(() => {});
+    }).catch(() => {});
     (async () => {
       const id = await kv.get<string>("current_id");
       const recents = (await kv.get<Recent[]>("recent")) || [];
@@ -186,18 +197,84 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  /** Admin unlock (PIN-protected): mint a token for this scan, then open the sealed full result with it. */
+  /** Open the sealed result for `scanId` with a token minted for it, and keep both.
+   *
+   * The scan is looked up in this browser rather than taken from `rec`, because coming back from
+   * Stripe the buyer may well have a different result on screen, or none loaded yet. */
+  const applyToken = async (scanId: string, token: string) => {
+    const target = rec && rec.scan_id === scanId ? rec : await kv.get<ResultRec>(`rec:${scanId}`);
+    if (!target) throw new Error("That scan is no longer stored in this browser.");
+    const b = await openFull(target.sealed, token);
+    const nr: ResultRec = { ...target, token };
+    setUnlockToken(token);
+    setRec(nr); await kv.set(`rec:${scanId}`, nr);
+    setDerived(null); setBundle(b); await kv.set(`bundle:${scanId}`, b);
+    await kv.set("current_id", scanId);
+    const list = ((await kv.get<Recent[]>("recent")) || []).map((r) => (r.id === scanId ? { ...r, locked: false } : r));
+    await kv.set("recent", list); setRecent(list);
+  };
+
+  /** Courtesy unlock (its own PIN, not the console one): mint a token for this scan and open it. */
   const teamUnlock = async (pin: string) => {
     if (!rec) throw new Error("There is no sealed result to unlock.");
     const m = await api.post<{ token: string }>("/api/hosted/unlock/mint", { scan_id: rec.scan_id, pin });
-    const b = await openFull(rec.sealed, m.token);
-    const nr = { ...rec, token: m.token };
-    setUnlockToken(m.token);
-    setRec(nr); await kv.set(`rec:${rec.scan_id}`, nr);
-    setDerived(null); setBundle(b); await kv.set(`bundle:${rec.scan_id}`, b);
-    const list = ((await kv.get<Recent[]>("recent")) || []).map((r) => (r.id === rec.scan_id ? { ...r, locked: false } : r));
-    await kv.set("recent", list); setRecent(list);
+    await applyToken(rec.scan_id, m.token);
   };
+
+  /** Buy this one scan's full report. Sends the browser to Stripe's hosted page. */
+  const buyUnlock = async () => {
+    if (!rec) throw new Error("There is no sealed result to unlock.");
+    setPayState("starting");
+    try {
+      const s = await api.post<{ url: string; session_id: string }>("/api/hosted/checkout/start", { scan_id: rec.scan_id });
+      // Written down before leaving the page: if the buyer pays and then closes the tab instead of
+      // following the redirect back, the next visit can still claim what they paid for. The sealed
+      // report exists only in this browser, so there is nowhere else to recover it from.
+      await kv.set("pending_pay", { scan_id: rec.scan_id, session_id: s.session_id, at: Date.now() });
+      window.location.assign(s.url);
+    } catch (e) {
+      setPayState("");
+      throw e;
+    }
+  };
+
+  // Coming back from Stripe. The session id is only a claim; the server checks it against Stripe
+  // before minting anything, so nothing taken from the URL is trusted here.
+  useEffect(() => {
+    if (!hydrated) return;
+    (async () => {
+      const q = new URLSearchParams(window.location.search);
+      const param = q.get("jade_pay") || "";
+      const strip = () => {
+        q.delete("jade_pay");
+        const rest = q.toString();
+        window.history.replaceState({}, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
+      };
+      if (param === "cancelled") {
+        await kv.del("pending_pay"); strip();
+        say("Payment cancelled. You have not been charged.");
+        return;
+      }
+      const pending = await kv.get<{ scan_id: string; session_id: string }>("pending_pay");
+      const session = param.startsWith("cs_") ? param : pending?.session_id;
+      if (!session) return;
+      if (param) strip();
+      setPayState("confirming");
+      try {
+        const r = await api.post<{ token: string; scan_id: string }>("/api/hosted/checkout/confirm", { session_id: session });
+        await kv.del("pending_pay");
+        await applyToken(r.scan_id, r.token);
+        say("Payment received. The full report for this scan is unlocked.");
+      } catch (e: any) {
+        // A 402 means Stripe says that session was never paid, so there is nothing to wait for.
+        // Anything else may be temporary, so the claim is left in place to retry on the next visit.
+        if (e instanceof PaywallError) { await kv.del("pending_pay"); say("That payment did not complete. You have not been charged."); }
+        else say(e.message || "We could not confirm that payment. It will be retried next time you open Jade.");
+      } finally {
+        setPayState("");
+      }
+    })();
+  }, [hydrated]);
 
   const setStatus: Ctx["setStatus"] = (ids, status, reason = null) => {
     const set = new Set(ids);
@@ -241,7 +318,8 @@ export function JadeProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<Ctx>(() => ({
     info, locked, setLocked, refreshInfo, hydrated, bundle, derived, deriving, recent, scan, startScan, setStatus, setSystem, setYears,
     regeneratePlan, report, cbom, openRecent, forget, toast, say, timelines, rec, unlocked: !!bundle, teamUnlock,
-  }), [info, locked, hydrated, bundle, rec, derived, deriving, recent, scan, toast, timelines]);
+    payments, teamUnlockOn, price, payState, buyUnlock,
+  }), [info, locked, hydrated, bundle, rec, derived, deriving, recent, scan, toast, timelines, payments, teamUnlockOn, price, payState]);
 
   return <C.Provider value={value}>{children}</C.Provider>;
 }
