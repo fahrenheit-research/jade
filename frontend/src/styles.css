@@ -3244,3 +3244,12 @@ html.console .btn.u-pay.is-busy:disabled { background: #2A2C33 !important; color
   .ph-card > :not(.ph-hero) { margin-left: 20px; margin-right: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .ph-hero, .ph-hero::before { animation: none !important; } }
+
+/* hand-off: taller card */
+.ph-card { padding-bottom: 34px; }
+.ph-hero { height: 236px; margin-bottom: 34px; }
+.ph-card h2 { margin-bottom: 4px; }
+.ph-item { margin-top: 26px; padding: 16px 18px; }
+.ph-bar { margin-top: 24px; }
+.ph-card .ph-foot { margin-top: 18px; }
+@media (max-width: 480px) { .ph-hero { height: 190px; } }
