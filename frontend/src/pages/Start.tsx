@@ -343,7 +343,6 @@ export default function Start() {
               );
             })()}
           </section>
-          <p className="trust xs muted">Results stay in this browser. Private keys are never read. Access tokens are used once and never stored. Private, local and cloud metadata addresses are refused.</p>
         </div>
       )}
     </div>
