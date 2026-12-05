@@ -5,7 +5,7 @@ import { CertInventory } from "../components/CertInventory";
 import FreeOverview from "./FreeOverview";
 import { CardData, DownloadCardButton, VERDICT } from "../components/ReadinessCard";
 import { tone } from "../components/brand";
-import { heat, Sev } from "../components/ui";
+import { heat, Ring, Sev } from "../components/ui";
 import { useJade } from "../store";
 import { JadeFullCard } from "../components/Jade";
 
@@ -183,6 +183,24 @@ export default function Overview() {
             <div className="ov-dls">
               <button className="btn sm primary pri" disabled={busy} onClick={async () => { setBusy(true); try { say(`Saved ${await report("board")}`); } catch (e: any) { say(e.message); } finally { setBusy(false); } }}>{busy ? "Preparing" : "Download report"}</button>
               <DownloadCardButton data={card} className="btn sm" label="Grade card" />
+            </div>
+          </section>
+
+          <section className="ov-card sm">
+            <div className="ov-h"><h4 className="ov-sh">HNDL exposure</h4></div>
+            <div className="ov-hndl">
+              <Ring value={hndlAvg} label="avg risk" size={96} />
+              <p><b className="num">{hndlItems.length}</b> findings protect data in transit or at rest with quantum-vulnerable key exchange or encryption.</p>
+            </div>
+          </section>
+
+          <section className="ov-card sm">
+            <div className="ov-h"><h4 className="ov-sh">Systems at risk now</h4><span className={`ov-count ${atRisk.length ? "warn" : ""}`}>{atRisk.length} of {risk.systems.length}</span></div>
+            <p className="ov-note" style={{ marginTop: 0 }}>Mosca's inequality, assuming {risk.years_to_crqc} years to a cryptographically relevant quantum computer.</p>
+            <div className="ov-systems">
+              {risk.systems.slice(0, 14).map((x) => (
+                <span key={x.name} title={`${x.name}: overall ${x.overall}`} className={x.mosca_at_risk ? "risk" : ""} style={{ background: heat(x.overall) }}>{x.name}</span>
+              ))}
             </div>
           </section>
 

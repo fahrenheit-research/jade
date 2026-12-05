@@ -1473,3 +1473,20 @@ tr.click:hover .row-open, .row-open:hover { background: var(--fr-mint); color: v
 .findings .fx-ex .kv dd { font-size: 13.5px; }
 .findings .chip.qv { background: #F7ECE6; color: #A3441D; border-color: transparent; }
 @media (max-width: 720px) { .findings .fx-tools .fx-sel:nth-of-type(3) { grid-column: 1 / -1; } }
+
+/* Overview: HNDL exposure and systems at risk (content from v2) */
+.ov-hndl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: center; }
+.ov-hndl p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--body, #4A4740); }
+.ov-hndl p b { color: var(--ink, #141311); font-weight: 600; }
+.ov-hndl .ring .c b { font-size: 24px; font-weight: 300; letter-spacing: -.03em; }
+.ov-hndl .ring .c span { font-size: 11px; }
+.ov-count { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: #EDF3EC; color: #2C6C44; font-size: 12.5px; font-weight: 500; }
+.ov-count.warn { background: #F7ECE6; color: #A3441D; }
+.ov-systems { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ov-systems span { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font: 12px var(--mono); color: var(--carbon); }
+.ov-systems span.risk { box-shadow: inset 0 0 0 1.5px #C8643B; }
+.findings .fx-close { margin-left: auto; height: 32px; padding: 0 14px; border-radius: 999px; }
+.inv-hero .inv-sub { margin: 8px 0 0; max-width: 640px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+.findings .fx-l > .row:first-child { flex-wrap: nowrap; align-items: center; }
+.findings .fx-l > .row:first-child .path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.findings .fx-close { flex: none; }

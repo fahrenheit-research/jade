@@ -34,8 +34,9 @@ export default function InventoryPage() {
   return (
     <div className="page">
       <section className="inv-hero">
-        <span className="ov-eb">{name} · Inventory</span>
+        <span className="ov-eb">{name} · Inventory · cryptographic bill of materials</span>
         <h1>{headline}</h1>
+        <p className="inv-sub">Every cryptographic asset Jade found, grouped by algorithm, key size, library and protocol.</p>
         <div className="ov-stats">
           {stats.map(([k, v]) => <div key={k} className={k === "Quantum-vulnerable" && v ? "hl" : ""}><b>{v ?? 0}</b><span>{k}</span></div>)}
         </div>
@@ -47,7 +48,7 @@ export default function InventoryPage() {
         ))}
         <span className="grow" />
         <button className="btn sm" disabled={busy} onClick={async () => { setBusy(true); try { say(`Saved ${await cbom()}`); } catch (e: any) { say(e.message); } finally { setBusy(false); } }}>
-          {busy ? "Preparing" : "Export CycloneDX 1.6"}
+          {busy ? "Preparing" : "Export CycloneDX 1.6 JSON"}
         </button>
       </div>
 

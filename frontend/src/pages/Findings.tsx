@@ -81,7 +81,7 @@ export default function Findings() {
       <div className="fx-tools">
         <label className="search inv-search"><Icon.search /><input aria-label="Search findings" placeholder="Search file, system, algorithm" value={f.q} onChange={(e) => setF("q", e.target.value)} /></label>
         <select className="fx-sel" value={f.lang} onChange={(e) => setF("lang", e.target.value)} aria-label="Language">
-          <option value="">All languages</option>
+          <option value="">All languages and formats</option>
           {opts.langs.map((l) => <option key={l} value={l}>{lang(l)}</option>)}
         </select>
         <select className="fx-sel" value={f.alg} onChange={(e) => setF("alg", e.target.value)} aria-label="Algorithm">
@@ -93,7 +93,7 @@ export default function Findings() {
           <option value="yes">Quantum-vulnerable: yes</option>
           <option value="no">Quantum-vulnerable: no</option>
         </select>
-        {[...params.keys()].some((k) => k !== "status") && <button className="btn ghost sm" onClick={() => setParams(f.status === "active" ? {} : { status: f.status }, { replace: true })}>Clear</button>}
+        {[...params.keys()].some((k) => k !== "status") && <button className="btn ghost sm" onClick={() => setParams(f.status === "active" ? {} : { status: f.status }, { replace: true })}>Clear filters</button>}
         <span className="grow" />
         <div className="ov-seg fx-status" role="group" aria-label="Status">
           {statusTabs.map(([k, label, n]) => (
@@ -120,7 +120,7 @@ export default function Findings() {
                 <span className="fx-s"><StatusChip s={x.status} /></span>
                 <span className="fx-chev" aria-hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg></span>
               </button>
-              {open && <Detail key={x.id} x={x} />}
+              {open && <Detail key={x.id} x={x} onClose={() => nav(`/findings?${params}`, { replace: true })} />}
             </div>
           );
         })}
@@ -130,7 +130,7 @@ export default function Findings() {
   );
 }
 
-function Detail({ x }: { x: Finding }) {
+function Detail({ x, onClose }: { x: Finding; onClose: () => void }) {
   const { bundle, setStatus, say } = useJade();
   const [reasonFor, setReasonFor] = useState<"dismissed" | "false_positive" | null>(null);
   const [reason, setReason] = useState("");
@@ -149,7 +149,7 @@ function Detail({ x }: { x: Finding }) {
   return (
     <div className="fx-ex">
       <div className="fx-l">
-        <div className="row" style={{ gap: 6, marginBottom: 12 }}><QV v={d.quantum_vulnerable} /><span className="mono xs muted path">{x.id} · {d.file}:{d.line_start}{d.line_end !== d.line_start ? `-${d.line_end}` : ""}</span></div>
+        <div className="row" style={{ gap: 6, marginBottom: 12 }}><QV v={d.quantum_vulnerable} /><span className="mono xs muted path">{x.id} · {d.file}:{d.line_start}{d.line_end !== d.line_start ? `-${d.line_end}` : ""}</span><button type="button" className="btn sm fx-close" onClick={onClose} aria-label="Close">Close</button></div>
         <section>
         <div className="row" style={{ marginBottom: 8 }}>
           <h3 className="grow">Jade's explanation</h3>
