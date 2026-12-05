@@ -2328,3 +2328,36 @@ body { font-size: 16px; color: var(--body); }
 .console .btn:hover svg:last-child:not(:first-child) { transform: translateX(3px); }
 .console .btn svg { transition: transform .35s cubic-bezier(.2, 0, 0, 1); }
 .console .btn:focus-visible { outline: 2px solid #2457E6; outline-offset: 3px; }
+
+/* ================================================================ console dropdown (replaces the native select menu) */
+.jsel {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; box-sizing: border-box;
+  height: 40px; max-width: 260px; padding: 0 14px 0 16px; border: 1px solid #E6E5E2; border-radius: 999px;
+  background: #fff; background-image: none; color: #141311; font: 400 14px var(--sans); text-align: left; cursor: pointer;
+  transition: border-color .2s, box-shadow .2s;
+}
+.jsel:hover { border-color: #D2D0CB; }
+.jsel.open, .jsel:focus-visible { outline: 0; border-color: #2A2C33; box-shadow: 0 0 0 3px rgba(42, 44, 51, .08); }
+.jsel-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jsel-cv { flex: none; color: #716C62; transition: transform .2s cubic-bezier(.2, 0, 0, 1); }
+.jsel.open .jsel-cv { transform: rotate(180deg); }
+.fx-sel.jsel, .findings .fx-sel.jsel { padding: 0 14px 0 16px; background-image: none; }
+.jsel-sm { height: 30px; max-width: none; width: 100%; padding: 0 8px 0 10px; gap: 6px; border-color: transparent; background: rgba(255, 255, 255, .7); font-size: 12.5px; border-radius: 8px; }
+.jsel-sm:hover { border-color: #E6E5E2; background: #fff; }
+.jsel-sm .jsel-cv { width: 14px; height: 14px; }
+
+.jsel-menu {
+  position: fixed; z-index: 1000; margin: 0; padding: 6px; list-style: none; overflow-y: auto; box-sizing: border-box;
+  max-width: min(360px, calc(100vw - 16px)); background: #fff; border: 1px solid #E6E5E2; border-radius: 16px;
+  box-shadow: 0 12px 32px -8px rgba(20, 19, 17, .18), 0 2px 6px rgba(20, 19, 17, .06);
+  font: 400 14px var(--sans); color: #141311; outline: 0;
+  animation: jsel-in .14s cubic-bezier(.2, 0, 0, 1);
+}
+.jsel-menu.up { transform: translateY(-100%); animation-name: jsel-in-up; }
+@keyframes jsel-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes jsel-in-up { from { opacity: 0; transform: translateY(calc(-100% + 4px)); } to { opacity: 1; transform: translateY(-100%); } }
+.jsel-menu li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; padding: 0 12px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.jsel-menu li.act { background: #F4F4F2; }
+.jsel-menu li.sel { font-weight: 500; }
+.jsel-menu li svg { flex: none; color: #2A2C33; }
+@media (max-width: 900px) { .jsel { max-width: none; } }

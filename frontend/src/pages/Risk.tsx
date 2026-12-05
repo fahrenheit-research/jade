@@ -5,6 +5,7 @@ import { Seal } from "../components/brand";
 import { heat, Sev } from "../components/ui";
 import { useJade } from "../store";
 import { DeriveWait } from "../components/DeriveWait";
+import { Select } from "../components/Select";
 
 const PER_PAGE = 10;
 
@@ -165,9 +166,8 @@ function Row({ s, onSave }: { s: Sys; onSave: (name: string, patch: Record<strin
           onChange={(e) => setLife(e.target.value)} onBlur={() => Number(life) !== s.lifetime_years && onSave(s.name, { data_lifetime_years: Number(life) })} />
       </div>
       <div className="cell" style={{ background: heat(s.exposure) }}>
-        <select value={exp[0]} aria-label={`Exposure for ${s.name}`} onChange={(e) => onSave(s.name, { internet_exposure: Number(e.target.value) })}>
-          {EXPOSURE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
+        <Select size="sm" value={String(exp[0])} ariaLabel={`Exposure for ${s.name}`} onChange={(v) => onSave(s.name, { internet_exposure: Number(v) })}
+          options={EXPOSURE.map(([v, l]) => ({ value: String(v), label: l }))} />
       </div>
       <div className="cell" style={{ background: heat(s.effort) }}>{s.effort}<span className="xs muted" style={{ fontWeight: 400 }}>{s.migration_years} years</span></div>
       <div className="cell" style={{ background: heat(s.overall), fontWeight: 600 }}>{s.overall}</div>

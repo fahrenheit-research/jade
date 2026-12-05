@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Select } from "../components/Select";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { cap, Finding, lang, REVIEW_LABEL, reviewOf, SEV_COLOUR, SEVERITIES, Status, STATUS_LABEL, USAGE_LABEL } from "../api";
 import { CodeView, Diff, Icon, Prose, QV, Sev, StatusChip } from "../components/ui";
@@ -76,19 +77,12 @@ export default function Findings() {
 
       <div className="fx-tools">
         <label className="search inv-search"><Icon.search /><input aria-label="Search findings" placeholder="Search file, system, algorithm" value={f.q} onChange={(e) => setF("q", e.target.value)} /></label>
-        <select className="fx-sel" value={f.lang} onChange={(e) => setF("lang", e.target.value)} aria-label="Language">
-          <option value="">All languages and formats</option>
-          {opts.langs.map((l) => <option key={l} value={l}>{lang(l)}</option>)}
-        </select>
-        <select className="fx-sel" value={f.alg} onChange={(e) => setF("alg", e.target.value)} aria-label="Algorithm">
-          <option value="">All algorithms</option>
-          {opts.algs.map((a) => <option key={a} value={a}>{a}</option>)}
-        </select>
-        <select className="fx-sel" value={f.qv} onChange={(e) => setF("qv", e.target.value)} aria-label="Quantum-vulnerable">
-          <option value="">Quantum-vulnerable: any</option>
-          <option value="yes">Quantum-vulnerable: yes</option>
-          <option value="no">Quantum-vulnerable: no</option>
-        </select>
+        <Select className="fx-sel" value={f.lang} onChange={(v) => setF("lang", v)} ariaLabel="Language"
+          options={[{ value: "", label: "All languages and formats" }, ...opts.langs.map((l) => ({ value: l, label: lang(l) }))]} />
+        <Select className="fx-sel" value={f.alg} onChange={(v) => setF("alg", v)} ariaLabel="Algorithm"
+          options={[{ value: "", label: "All algorithms" }, ...opts.algs.map((a) => ({ value: a, label: a }))]} />
+        <Select className="fx-sel" value={f.qv} onChange={(v) => setF("qv", v)} ariaLabel="Quantum-vulnerable"
+          options={[{ value: "", label: "Quantum-vulnerable: any" }, { value: "yes", label: "Quantum-vulnerable: yes" }, { value: "no", label: "Quantum-vulnerable: no" }]} />
         {[...params.keys()].some((k) => k !== "status") && <button className="btn ghost sm" onClick={() => setParams(f.status === "active" ? {} : { status: f.status }, { replace: true })}>Clear filters</button>}
         <span className="grow" />
         <div className="ov-seg fx-status" role="group" aria-label="Status">
