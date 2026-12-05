@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { ReactNode, useState } from "react";
+import { Badge, I, PageTitle } from "./kit";
 import { Link } from "react-router-dom";
 import { useJade } from "../store";
 import { Icon } from "./ui";
@@ -15,30 +16,28 @@ export const SECTIONS: Record<string, { title: string; body: string; rows: numbe
 };
 
 /** Decorative placeholder lines (no real data): they suggest the shape of the locked content. */
-function Ghost({ rows = 4, tall }: { rows?: number; tall?: boolean }) {
-  const widths = [92, 74, 86, 63, 80, 70, 88, 58];
+function GhostTable({ rows = 6 }: { rows?: number }) {
+  const widths = [56, 44, 50, 38, 48, 42, 52, 36];
   return (
-    <div className={`ghostrows ${tall ? "tall" : ""}`} aria-hidden>
+    <div className="ghosttbl" aria-hidden>
+      <div className="gt-h"><i className="d" /><i className="b" style={{ width: "46%" }} /><i className="s" /><i className="t" /></div>
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="g-row">
-          <i className="g-dot" style={{ background: ["#B23A26", "#C8643B", "#D9A52B", "#9AA59C", "#2C6C44"][i % 5] }} />
-          <i className="g-bar" style={{ width: `${widths[i % widths.length]}%` }} />
-          <i className="g-pill" />
-        </div>
+        <div key={i} className="gt-r"><i className="d" /><i className="b" style={{ width: `${widths[i % widths.length]}%` }} /><i className="p" /><i className="t" /></div>
       ))}
     </div>
   );
 }
 
-export function LockedCard({ section, count, className = "c4" }: { section: string; count?: string; className?: string }) {
+const SEC_ICON: Record<string, ReactNode> = { findings: <I.list />, inventory: <I.box />, libraries: <I.layers />, certificates: <I.cert />, risk: <I.target />, plan: <I.plan />, reports: <I.file /> };
+
+export function LockedCard({ section, count, className = "" }: { section: string; count?: string; className?: string }) {
   const s = SECTIONS[section] || { title: section, body: "", rows: 4 };
   return (
-    <div className={`card locked ${className}`}>
-      <div className="ttl"><h3>{s.title}</h3><span className="chip neutral lockchip"><Icon.lock /> Full report</span></div>
-      <p className="small muted">{s.body}</p>
-      {count && <p className="lock-count num">{count}</p>}
-      <Ghost rows={s.rows} />
-    </div>
+    <section className={`dk-card lk-card ${className}`}>
+      <div className="lk-top"><span className="lk-ic" aria-hidden>{SEC_ICON[section] || <I.lock />}</span><h3>{s.title}</h3><Badge tone="outline" icon={<I.lock />}>Locked</Badge></div>
+      <p>{s.body}</p>
+      {count && <p className="lk-count"><I.list />{count}</p>}
+    </section>
   );
 }
 
@@ -68,53 +67,55 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
     : payState === "confirming" ? "Confirming your payment"
     : price ? `Unlock the full report for ${price.display}` : "Unlock the full report";
   return (
-    <section className={`unlock ${compact ? "compact" : ""}`} aria-label="Unlock the full report">
-      <div className="u-tex" aria-hidden />
-      <div className="u-body">
-        <h2>Unlock the full report</h2>
-        <p>All findings with fixes and patches, the cryptographic inventory and CBOM, the library upgrade path, the migration plan and the board and engineering PDFs.</p>
-        <div className="u-actions">
+    <section className={`dk-card dk-unlock ${compact ? "compact" : ""}`} aria-label="Unlock the full report">
+      <span className="lk-ic pro" aria-hidden><I.lock /></span>
+      <div className="u-main">
+        <Badge tone="ok">Full report</Badge>
+        <h2>Unlock the full report: every finding, fix and plan</h2>
+        <ul className="u-list">
+          {["All findings with fixes and patches", "Cryptographic inventory and CBOM", "Library upgrade path", "Migration plan", "Board and engineering PDFs"].map((t) => (
+            <li key={t}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5 10 17.5 19 7" /></svg>{t}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="u-side">
+        {price && <p className="u-price"><b>{price.display}</b><span>this scan</span></p>}
+        {payments
+          ? <button className="btn dark" onClick={buy} disabled={!rec || payState !== ""} aria-describedby="u-soon">{payState ? label : "Unlock full report"}<I.arrow /></button>
+          : <button className="btn dark" onClick={() => setSoon(true)} aria-describedby="u-soon">Unlock full report<I.arrow /></button>}
+        <p id="u-soon" className="u-soon" aria-live="polite">
           {payments
-            ? <button className="btn primary lg" onClick={buy} disabled={!rec || payState !== ""} aria-describedby="u-soon">{label} <Icon.arrow /></button>
-            : <button className="btn primary lg" onClick={() => setSoon(true)} aria-describedby="u-soon">Unlock the full report <Icon.arrow /></button>}
-          {!open && rec && teamUnlockOn && <button className="linkbtn" onClick={() => setOpen(true)}>Team unlock</button>}
-        </div>
-        <p id="u-soon" className={`u-soon ${payments || soon ? "on" : ""}`} aria-live="polite">
-          {payments
-            ? "One payment, one report. It unlocks this scan in this browser for a year, and nothing is charged again."
+            ? "One payment, one report. It unlocks this scan in this browser for a year."
             : soon ? "Online payment is coming soon. Until then, Fahrenheit Research can unlock a report for you." : "Online payment is coming soon."}
         </p>
+        {!open && rec && teamUnlockOn && <button type="button" className="dk-link u-team-btn" onClick={() => setOpen(true)}><I.users />Team unlock</button>}
         {err && !open && <p className="xs err-text">{err}</p>}
-        {open && (
-          <form className="u-team" onSubmit={go}>
-            <label className="xs muted" htmlFor="u-pin">Team unlock for this scan</label>
-            <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
-              <input id="u-pin" type="password" inputMode="numeric" autoComplete="off" placeholder="Team PIN" value={pin} onChange={(e) => setPin(e.target.value)} autoFocus />
-              <button className="btn primary" disabled={busy || !pin.trim()}>{busy ? "Unlocking" : "Unlock"}</button>
-              <button type="button" className="iconbtn" aria-label="Close team unlock" onClick={() => { setOpen(false); setErr(""); }}><Icon.close /></button>
-            </div>
-            {err && <p className="xs err-text">{err}</p>}
-          </form>
-        )}
       </div>
+      {open && (
+        <form className="u-team2" onSubmit={go}>
+          <label htmlFor="u-pin">Team unlock for this scan</label>
+          <div className="u-team-row">
+            <input id="u-pin" type="password" inputMode="numeric" autoComplete="off" placeholder="Team PIN" value={pin} onChange={(e) => setPin(e.target.value)} autoFocus />
+            <button className="btn dark" disabled={busy || !pin.trim()}>{busy ? "Unlocking" : "Unlock"}</button>
+            <button type="button" className="btn icon" aria-label="Close team unlock" onClick={() => { setOpen(false); setErr(""); }}><Icon.close /></button>
+          </div>
+          {err && <p className="xs err-text">{err}</p>}
+        </form>
+      )}
     </section>
   );
 }
 
 export function LockedPage({ section }: { section: string }) {
   const s = SECTIONS[section] || SECTIONS.findings;
+  const { rec } = useJade();
   return (
-    <div className="page fr">
-      <div className="page-head">
-        <div className="lead">
-          <h2>{s.title}</h2>
-          <p className="sub">{s.body}</p>
-        </div>
-        <Link to="/overview" className="btn ghost">Back to the summary</Link>
-      </div>
-      <div className="card locked big">
-        <Ghost rows={8} tall />
-        <div className="lock-over"><span className="lock-badge"><Icon.lock /></span><b>Part of the full report</b></div>
+    <div className="page dk">
+      <PageTitle back={<Link to="/overview"><I.back />Back to the summary</Link>} icon={SEC_ICON[section] || <I.lock />} title={s.title}
+        sub={[rec?.free.scope.name.replace(/ \(sample\)$/, ""), s.body]} actions={<Badge tone="outline" icon={<I.lock />}>Locked for this scan</Badge>} />
+      <div className="dk-card lk-ghost">
+        <GhostTable rows={6} />
+        <span className="lk-over"><Badge tone="outline" icon={<I.lock />}>Part of the full report</Badge></span>
       </div>
       <UnlockPanel compact />
     </div>

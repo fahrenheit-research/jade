@@ -50,6 +50,7 @@ export const I = {
   board: svg(<><rect x="3.5" y="4.5" width="17" height="12" rx="1.5" /><path d="M8 20.5l4-4 4 4M8 12.5v-2M12 12.5V8.5M16 12.5v-3" /></>),
   refresh: svg(<><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5" /></>, 16),
   share: svg(<><path d="M12 15V4M8 8l4-4 4 4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13" /></>, 16),
+  users: svg(<><circle cx="9" cy="9" r="3.2" /><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5M15.5 6.2a3 3 0 0 1 0 5.6M17.5 14.8c1.6.6 2.6 2 3 4.2" /></>, 15),
   filters: svg(<><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>, 15),
 };
 
