@@ -32,7 +32,7 @@ export default function InventoryPage() {
   const assets = inv.assets.filter((a) => (qf === "all" || (qf === "qv") === !!a.quantum_vulnerable)
     && (!needle || [a.algorithm, a.name, a.library, a.protocol, a.asset_type, ...a.files].some((s) => s && String(s).toLowerCase().includes(needle))));
   return (
-    <div className="page">
+    <div className="page fr">
       <section className="inv-hero">
         <span className="ov-eb">{name} · Inventory · cryptographic bill of materials</span>
         <h1>{headline}</h1>

@@ -1629,3 +1629,70 @@ body::before { display: none; }
 .fr .t a.t1:hover { color: var(--olive); }
 .fr .card.soft .chip.ok, .fr .card.soft .chip.neutral, .fr .card.soft .chip.amber { background: #fff; }
 .fr .phase .head h2 { margin: 6px 0 10px !important; }
+
+/* ------------------------------------------------------------------ FR pass, console-wide
+   Old brand tokens remapped to FR values so every remaining surface (scan progress, samples, skeletons,
+   inline code, segmented controls, PIN screen, readiness card, Overview and Inventory heroes) drops
+   cream, paper and espresso. The landing page uses its own ld- tokens and is not affected. */
+:root { --paper: #FAFBF8; --cream: #EDF3EC; --cream-2: #E3ECE2; --espresso: #141311; --line: #E9E4DA; --line-2: #F1EEE6; }
+.card.cream::before, .rc-tex::after, .inkprog::before { display: none; }
+.tex-seigaiha::after, .tex-asanoha::after, .tex-dots::after { display: none; }
+.progress i { background-image: none; }
+.btn.ghost:hover:not(:disabled) { background: #F4F1EC; }
+.btn:disabled, .btn[aria-disabled="true"] { background: #F4F1EC; color: #A9A397; }
+.t th { background: #fff; }
+.ov-tbl th, .ov-foot { background: #fff; }
+.drop { border-color: #D9D3C8; }
+
+/* console labels: sentence case sans, no terracotta dot (landing keeps its own) */
+.page .eyebrow, .lock .eyebrow, .rcard .eyebrow, .co .eyebrow { font-family: var(--sans); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #8C877C; }
+.page .eyebrow::after, .lock .eyebrow::after { display: none; }
+.start .hero .eyebrow { letter-spacing: 0; }
+.ov-eb { font: 500 13.5px var(--sans); letter-spacing: 0; text-transform: none; color: #8C877C; }
+.rc-kind, .rc-meta dt { font-family: var(--sans); font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 500; }
+.rc-meta dt { color: #8C877C; }
+
+/* Start hero: keep the green wave art, mint wash instead of off-white */
+.start .hero::after { background: linear-gradient(90deg, rgba(237, 243, 236, .95) 0, rgba(237, 243, 236, .9) 45%, rgba(237, 243, 236, 0) 72%); }
+@media (max-width: 900px) { .start .hero::after { background: linear-gradient(180deg, rgba(237, 243, 236, .35) 0, rgba(237, 243, 236, .9) 30%, rgba(237, 243, 236, .95) 100%); } }
+
+/* Overview hero: mint ground, light display verdict */
+.ov-hero { background: #EDF3EC; }
+.ov-hero h1 { font-size: clamp(28px, 2.8vw, 38px); font-weight: 300; line-height: 1.1; letter-spacing: -.04em; color: #141311; }
+.ov-hero .ov-stats b, .inv-hero .ov-stats b { font-weight: 300; letter-spacing: -.03em; }
+.ov-seal { box-shadow: none; }
+
+/* Inventory hero: white with a hairline, so it does not repeat the Overview banner */
+.inv-hero { background: #fff; border: 1px solid #E9E4DA; }
+.inv-hero h1 { font-size: clamp(28px, 2.8vw, 38px); font-weight: 300; line-height: 1.1; letter-spacing: -.04em; color: #141311; }
+.inv-hero .ov-stats .hl b { color: #A3441D; }
+
+/* readiness card */
+.rcard { background: #fff; box-shadow: none; border: 1px solid #E9E4DA; border-radius: 20px; }
+.rc-name { font-weight: 300; letter-spacing: -.045em; }
+.rc-verdict { font-weight: 400; }
+.rc-score { font-family: var(--sans); }
+.rc-score b { font-weight: 300; }
+.rc-foot { border-top-color: #F1EEE6; }
+
+/* PIN screen */
+.lock .art { background-color: #EDF3EC; border-radius: 24px; }
+.lock h1 { font-weight: 300; letter-spacing: -.045em; line-height: 1.04; color: #141311; }
+.pin input { border-radius: 14px; border: 1px solid #E9E4DA; background: #fff; font-family: var(--sans); }
+
+/* free view */
+.fr .statline b { font-weight: 300; letter-spacing: -.04em; }
+.fr .statline span { font-weight: 500; color: #8C877C; }
+.fr .sect-head h2 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; }
+.fr .rank { background: #fff; border-color: #E9E4DA; font-family: var(--sans); }
+.fr .sevbar .track { background: rgba(255, 255, 255, .7); }
+.chip.qv { background: #F7ECE6; color: #A3441D; }
+.fr .inv-search { height: 38px; border-radius: 999px; border-color: #E9E4DA; padding: 0 14px; }
+.fr .inv-search input { border: 0 !important; height: auto !important; padding: 0 !important; border-radius: 0; background: transparent; }
+.fr .ov-seg, .ov-seg { border: 0; border-radius: 999px; background: #F4F1EC; padding: 3px; }
+.ov-seg button { border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.ov-seg button.on { background: #fff; box-shadow: 0 1px 2px rgba(20, 19, 17, .08); }
+.inv-tabs [role="tab"][aria-selected="true"] { box-shadow: inset 0 -2px var(--olive); }
+.fr .t th, .fr .t td { padding-left: 12px; padding-right: 12px; }
+.fr .tablewrap .t th:first-child, .fr .tablewrap .t td:first-child { padding-left: 24px; }
+.fr .tablewrap .t th:last-child, .fr .tablewrap .t td:last-child { padding-right: 24px; }

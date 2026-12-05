@@ -47,7 +47,7 @@ export default function FreeOverview() {
   const isSite = !!s.website;
   const isImport = !!s.import;
   return (
-    <div className="page free">
+    <div className="page free fr">
       <ReadinessCard data={cardFromFree(f, new Date(rec.created_at * 1000))} />
       <div className="statline" aria-label="Summary">
         {([["Findings", s.findings], ["Quantum-vulnerable", s.quantum_vulnerable], ["Systems", s.systems], [isSite ? "Checks" : isImport ? "Components" : "Files read", isSite ? s.website?.checks || "TLS" : isImport ? s.import!.components : s.files_scanned], ["Review", s.model_used ? "Rules and Jade" : "Rule engine"]] as [string, number | string][]).map(([k, v]) => (

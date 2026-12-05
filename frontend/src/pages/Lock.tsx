@@ -41,7 +41,6 @@ export default function Lock() {
       <div className="l">
         <Lockup />
         <div className="mid">
-          <span className="eyebrow">Post-quantum readiness</span>
           <h1>Find the cryptography a quantum computer could break.</h1>
                     <p className="muted" style={{ fontSize: 16, maxWidth: 460 }}>
             Jade reads code, configuration and certificates, builds a cryptographic bill of materials, ranks the risk and writes a migration plan.
@@ -62,12 +61,7 @@ export default function Lock() {
         </div>
         <div className="row xs muted" style={{ justifyContent: "space-between" }}><a href="/">About Jade</a><span>Fahrenheit Research</span></div>
       </div>
-      <div className="art" role="img" aria-label="Halftone seigaiha waves under a rising sun">
-        <div className="cap">
-          <span className="chip dark">Console</span>
-          <span className="vlabel" style={{ color: "#2A1A0E" }}>Readiness</span>
-        </div>
-      </div>
+      <div className="art" role="img" aria-label="Green waves" />
     </div>
   );
 }
