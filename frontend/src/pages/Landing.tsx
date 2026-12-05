@@ -559,7 +559,7 @@ export default function Landing() {
               </div>
               <div className="ld-plan ld-rv" style={{ backgroundImage: `url(${ART}plan-full.jpg)` }}>
                 <span className="ld-tag">Full report</span>
-                <div className="ld-plan-name"><b>Full report</b><span>Paid · coming soon</span></div>
+                <div className="ld-plan-name"><b>Full report</b><span>One payment per scan</span></div>
                 <div className="ld-plan-body">
                   <h3>Everything your teams need to act</h3>
                   <ul>
@@ -569,7 +569,7 @@ export default function Landing() {
                     <li><Check />Phased migration plan with suggested changes</li>
                     <li><Check />Board and engineering reports as PDF</li>
                   </ul>
-                  <span className="ld-btn outline lg soon" aria-disabled="true">Online payment coming soon</span>
+                  <a href={ACCESS} className="ld-btn outline lg">Unlock after your free scan</a>
                 </div>
               </div>
             </div>

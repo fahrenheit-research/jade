@@ -37,8 +37,6 @@ h2.ld-display { font-size: clamp(34px, 4.1vw, 58px); }
 .ld-btn.primary:hover { background: var(--ld-olive-h); }
 .ld-btn.outline { background: #fff; color: var(--ld-ink); border-color: #D9D3C8; }
 .ld-btn.outline:hover { border-color: var(--ld-ink); }
-.ld-btn.soon { color: var(--ld-muted); cursor: default; }
-.ld-btn.soon:hover { border-color: #D9D3C8; }
 .ld-btn.cream { background: #F4EFE7; color: var(--ld-ink); }
 .ld-btn.cream:hover { background: #fff; }
 .ld-btn.ghost-light { color: #fff; border-color: rgba(255, 255, 255, .55); }
