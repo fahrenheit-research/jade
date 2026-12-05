@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { Lockup } from "../components/brand";
+import { I } from "../components/kit";
 import { useJade } from "../store";
 
 const N = 6;
@@ -36,18 +37,17 @@ export default function Lock() {
     if (n.every((x) => x)) submit(n.join(""));
   }
 
+  const filled = d.filter(Boolean).length;
   return (
-    <div className="lock">
+    <div className="lock lock2">
       <div className="l">
         <Lockup />
         <div className="mid">
-          <span className="eyebrow">Post-quantum readiness</span>
-          <h1>Find the cryptography a quantum computer could break.</h1>
-                    <p className="muted" style={{ fontSize: 16, maxWidth: 460 }}>
-            Jade reads code, configuration and certificates, builds a cryptographic bill of materials, ranks the risk and writes a migration plan.
-          </p>
-          <form onSubmit={(e) => { e.preventDefault(); if (d.every((x) => x)) submit(d.join("")); }} style={{ display: "grid", gap: 12, marginTop: 8 }}>
-            <label className="small" style={{ fontWeight: 700, color: "var(--carbon)" }} htmlFor="pin0">Enter the access PIN</label>
+          <span className="dk-bdg b-ok lk-test"><I.flask />In testing</span>
+          <h1>Sign in to the console</h1>
+          <p className="lk-sub">Enter the six-digit PIN you were given.</p>
+          <form className="lk-form" onSubmit={(e) => { e.preventDefault(); if (d.every((x) => x)) submit(d.join("")); }}>
+            <div className="lk-fh"><label htmlFor="pin0"><I.lock />Access PIN</label><span aria-live="polite">{filled} of {N}</span></div>
             <div className={`pin ${err ? "bad" : ""}`}>
               {d.map((v, i) => (
                 <input key={i} id={`pin${i}`} ref={(el) => { refs.current[i] = el; }} value={v} inputMode="numeric" autoComplete="one-time-code"
@@ -56,18 +56,14 @@ export default function Lock() {
                   onKeyDown={(e) => { if (e.key === "Backspace" && !d[i] && i > 0) refs.current[i - 1]?.focus(); }} />
               ))}
             </div>
-            {err && <div className="notice err small" role="alert">{err}</div>}
+            {err && <div className="lk-err" role="alert"><I.alert />{err}</div>}
+            <button type="submit" className="btn dark lk-go" disabled={busy || filled < N}>{busy ? "Signing in" : "Sign in"}<I.arrow /></button>
+            <p className="lk-note"><I.clock />Test deployment. Sessions last twelve hours.</p>
           </form>
-          <p className="xs muted">Test deployment. PIN protected, and each session lasts twelve hours. Jade gives readiness assessment and guidance only.</p>
         </div>
-        <div className="row xs muted" style={{ justifyContent: "space-between" }}><a href="/">About Jade</a><span>Fahrenheit Research</span></div>
+        <div className="lk-foot"><span>Jade gives readiness assessment and guidance only.</span><a href="/">About Jade<I.arrow /></a></div>
       </div>
-      <div className="art" role="img" aria-label="Halftone seigaiha waves under a rising sun">
-        <div className="cap">
-          <span className="chip dark">Console</span>
-          <span className="vlabel" style={{ color: "#2A1A0E" }}>Readiness</span>
-        </div>
-      </div>
+      <div className="art" role="img" aria-label="Green waves" />
     </div>
   );
 }

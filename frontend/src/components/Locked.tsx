@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { ReactNode, useState } from "react";
+import { createPortal } from "react-dom";
+import { JadeMark } from "./brand";
+import { Badge, I, PageTitle } from "./kit";
 import { Link } from "react-router-dom";
 import { useJade } from "../store";
 import { Icon } from "./ui";
@@ -15,39 +18,36 @@ export const SECTIONS: Record<string, { title: string; body: string; rows: numbe
 };
 
 /** Decorative placeholder lines (no real data): they suggest the shape of the locked content. */
-function Ghost({ rows = 4, tall }: { rows?: number; tall?: boolean }) {
-  const widths = [92, 74, 86, 63, 80, 70, 88, 58];
+function GhostTable({ rows = 6 }: { rows?: number }) {
+  const widths = [56, 44, 50, 38, 48, 42, 52, 36];
   return (
-    <div className={`ghostrows ${tall ? "tall" : ""}`} aria-hidden>
+    <div className="ghosttbl" aria-hidden>
+      <div className="gt-h"><i className="d" /><i className="b" style={{ width: "46%" }} /><i className="s" /><i className="t" /></div>
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="g-row">
-          <i className="g-dot" style={{ background: ["#B23A26", "#C8643B", "#D9A52B", "#9AA59C", "#2C6C44"][i % 5] }} />
-          <i className="g-bar" style={{ width: `${widths[i % widths.length]}%` }} />
-          <i className="g-pill" />
-        </div>
+        <div key={i} className="gt-r"><i className="d" /><i className="b" style={{ width: `${widths[i % widths.length]}%` }} /><i className="p" /><i className="t" /></div>
       ))}
     </div>
   );
 }
 
-export function LockedCard({ section, count, className = "c4" }: { section: string; count?: string; className?: string }) {
+const SEC_ICON: Record<string, ReactNode> = { findings: <I.list />, inventory: <I.box />, libraries: <I.layers />, certificates: <I.cert />, risk: <I.target />, plan: <I.plan />, reports: <I.file /> };
+
+export function LockedCard({ section, count, className = "" }: { section: string; count?: string; className?: string }) {
   const s = SECTIONS[section] || { title: section, body: "", rows: 4 };
   return (
-    <div className={`card locked ${className}`}>
-      <div className="ttl"><h3>{s.title}</h3><span className="chip neutral lockchip"><Icon.lock /> Full report</span></div>
-      <p className="small muted">{s.body}</p>
-      {count && <p className="lock-count num">{count}</p>}
-      <Ghost rows={s.rows} />
-    </div>
+    <section className={`dk-card lk-card ${className}`}>
+      <div className="lk-top"><span className="lk-ic" aria-hidden>{SEC_ICON[section] || <I.lock />}</span><h3>{s.title}</h3><Badge tone="outline" icon={<I.lock />}>Locked</Badge></div>
+      <p>{s.body}</p>
+      {count && <p className="lk-count"><I.list />{count}</p>}
+    </section>
   );
 }
 
 /** The single call to action on a free view: buy this one scan's full report, or, where the team has
  * its own unlock PIN, open it by hand for a demonstration or a directly invoiced customer. */
 export function UnlockPanel({ compact }: { compact?: boolean }) {
-  const { teamUnlock, buyUnlock, payments, teamUnlockOn, price, payState, rec, say } = useJade();
+  const { teamUnlock, buyUnlock, teamUnlockOn, price, payState, rec, say } = useJade();
   const [open, setOpen] = useState(false);
-  const [soon, setSoon] = useState(false);
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -64,60 +64,107 @@ export function UnlockPanel({ compact }: { compact?: boolean }) {
     try { await buyUnlock(); }
     catch (x: any) { setErr(x.message || "We could not start the payment just now."); }
   }
-  const label = payState === "starting" ? "Taking you to Stripe"
+  // Wording follows the common hosted-checkout pattern: this button only opens Stripe's page, where the
+  // buyer actually pays, so it says "Continue to checkout" rather than "Pay" or "Buy".
+  const label = payState === "starting" ? "Opening secure checkout"
     : payState === "confirming" ? "Confirming your payment"
-    : price ? `Unlock the full report for ${price.display}` : "Unlock the full report";
+    : "Continue to checkout";
   return (
-    <section className={`unlock ${compact ? "compact" : ""}`} aria-label="Unlock the full report">
-      <div className="u-tex" aria-hidden />
-      <div className="u-body">
-        <span className="eyebrow plain">Full report</span>
+    <section className={`dk-card dk-unlock ${compact ? "compact" : ""}`} aria-label="Unlock the full report">
+      <div className="u-main">
+        <span className="u-eyebrow"><I.lock />Full report</span>
         <h2>Unlock the full report</h2>
-        <p>All findings with fixes and patches, the cryptographic inventory and CBOM, the library upgrade path, the migration plan and the board and engineering PDFs.</p>
-        <div className="u-actions">
-          {payments
-            ? <button className="btn primary lg" onClick={buy} disabled={!rec || payState !== ""} aria-describedby="u-soon">{label} <Icon.arrow /></button>
-            : <button className="btn primary lg" onClick={() => setSoon(true)} aria-describedby="u-soon">Unlock the full report <Icon.arrow /></button>}
-          {!open && rec && teamUnlockOn && <button className="linkbtn" onClick={() => setOpen(true)}>Team unlock</button>}
-        </div>
-        <p id="u-soon" className={`u-soon ${payments || soon ? "on" : ""}`} aria-live="polite">
-          {payments
-            ? "One payment, one report. It unlocks this scan in this browser for a year, and nothing is charged again."
-            : soon ? "Online payment is coming soon. Until then, Fahrenheit Research can unlock a report for you." : "Online payment is coming soon."}
-        </p>
-        {err && !open && <p className="xs err-text">{err}</p>}
-        {open && (
-          <form className="u-team" onSubmit={go}>
-            <label className="xs muted" htmlFor="u-pin">Team unlock for this scan</label>
-            <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
-              <input id="u-pin" type="password" inputMode="numeric" autoComplete="off" placeholder="Team PIN" value={pin} onChange={(e) => setPin(e.target.value)} autoFocus />
-              <button className="btn dark" disabled={busy || !pin.trim()}>{busy ? "Unlocking" : "Unlock"}</button>
-              <button type="button" className="iconbtn" aria-label="Close team unlock" onClick={() => { setOpen(false); setErr(""); }}><Icon.close /></button>
-            </div>
-            {err && <p className="xs err-text">{err}</p>}
-          </form>
-        )}
+        <p className="u-lead">Every finding, fix and plan for this scan, in one place.</p>
+        <ul className="u-list">
+          {["All findings with fixes and patches", "Cryptographic inventory and CBOM", "Library upgrade path", "Migration plan", "Board and engineering PDFs"].map((t) => (
+            <li key={t}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5 10 17.5 19 7" /></svg>{t}</li>
+          ))}
+        </ul>
       </div>
+      <div className="u-side">
+        {price && <p className="u-price"><b>{price.display}</b><span>this scan</span></p>}
+        <button className={`btn dark u-pay ${payState ? "is-busy" : ""}`} onClick={buy} disabled={!rec || payState !== ""} aria-describedby="u-soon" aria-busy={!!payState}>
+          {payState ? <span className="u-spin" aria-hidden /> : null}
+          <span>{label}</span>
+          {!payState && <I.arrow />}
+        </button>
+        <p className={`u-stripe ${payState === "starting" ? "go" : ""}`} aria-live="polite">
+          <I.lock /><span>{payState === "starting" ? "Redirecting to Stripe" : "Secure payment by Stripe"}</span>
+          {payState === "starting" && <i className="u-dots" aria-hidden><b /><b /><b /></i>}
+        </p>
+        <p id="u-soon" className="u-soon" aria-live="polite">One payment, one report. It unlocks this scan in this browser for a year.</p>
+        {!open && rec && teamUnlockOn && <button type="button" className="dk-link u-team-btn" onClick={() => setOpen(true)}><I.users />Team unlock</button>}
+        {err && !open && <p className="xs err-text">{err}</p>}
+      </div>
+      {open && (
+        <form className="u-team2" onSubmit={go}>
+          <label htmlFor="u-pin">Team unlock for this scan</label>
+          <div className="u-team-row">
+            <input id="u-pin" type="password" inputMode="numeric" autoComplete="off" placeholder="Team PIN" value={pin} onChange={(e) => setPin(e.target.value)} autoFocus />
+            <button className="btn dark" disabled={busy || !pin.trim()}>{busy ? "Unlocking" : "Unlock"}</button>
+            <button type="button" className="btn icon" aria-label="Close team unlock" onClick={() => { setOpen(false); setErr(""); }}><Icon.close /></button>
+          </div>
+          {err && <p className="xs err-text">{err}</p>}
+        </form>
+      )}
     </section>
   );
 }
 
 export function LockedPage({ section }: { section: string }) {
   const s = SECTIONS[section] || SECTIONS.findings;
+  const { rec } = useJade();
   return (
-    <div className="page">
-      <div className="page-head">
-        <div className="lead">
-          <h2>{s.title}</h2>
-          <p className="sub">{s.body}</p>
-        </div>
-        <Link to="/overview" className="btn ghost">Back to the summary</Link>
-      </div>
-      <div className="card locked big">
-        <Ghost rows={8} tall />
-        <div className="lock-over"><span className="lock-badge"><Icon.lock /></span><b>Part of the full report</b></div>
+    <div className="page dk">
+      <PageTitle back={<Link to="/overview"><I.back />Back to the summary</Link>} icon={SEC_ICON[section] || <I.lock />} title={s.title}
+        sub={[rec?.free.scope.name.replace(/ \(sample\)$/, ""), s.body]} actions={<Badge tone="outline" icon={<I.lock />}>Locked for this scan</Badge>} />
+      <div className="dk-card lk-ghost">
+        <GhostTable rows={6} />
+        <span className="lk-over"><Badge tone="outline" icon={<I.lock />}>Part of the full report</Badge></span>
       </div>
       <UnlockPanel compact />
     </div>
+  );
+}
+
+/**
+ * Full-screen hand-off while the browser leaves for Stripe, and again while a returning payment is
+ * confirmed. The buyer sees where they are going, what they are paying for, and that something is
+ * happening, instead of a page that seems to freeze for a moment.
+ */
+export function PayHandoff() {
+  const { payState, price } = useJade();
+  if (!payState) return null;
+  const going = payState === "starting";
+  return createPortal(
+    <div className={`ph ${going ? "go" : "back"}`} role="status" aria-live="assertive">
+      <div className="ph-card">
+        <div className="ph-hero" aria-hidden>
+          <div className="ph-path" aria-hidden>
+            <span className={`ph-node ph-mark ${going ? "" : "ph-target"}`}><JadeMark size={22} />{!going && <><i className="ph-ring" /><i className="ph-ring r2" /></>}</span>
+            <span className="ph-line"><i /><i /><i /></span>
+            <span className={`ph-node ph-dest ${going ? "ph-target" : ""}`}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="10.5" width="14" height="9.5" rx="2.2" />
+                <path className="ph-shackle" d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+                <circle cx="12" cy="15.2" r="1.1" fill="currentColor" stroke="none" />
+              </svg>
+              {going && <><i className="ph-ring" /><i className="ph-ring r2" /></>}
+            </span>
+          </div>
+        </div>
+        <h2>{going ? "Taking you to secure checkout" : "Confirming your payment"}</h2>
+        <p>{going
+          ? "You will pay on Stripe. Your card details never touch Jade."
+          : "Checking the payment with Stripe. This takes a moment."}</p>
+        <div className="ph-item">
+          <span>Jade full report</span>
+          <b>{price?.display ?? ""}</b>
+        </div>
+        <div className="ph-bar" aria-hidden><i /></div>
+        <p className="ph-foot"><I.lock />{going ? "Secure payment by Stripe" : "Keep this tab open"}</p>
+      </div>
+    </div>,
+    document.body,
   );
 }

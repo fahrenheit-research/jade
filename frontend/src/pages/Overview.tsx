@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bundle, cap, PROVIDER_LABEL, reviewOf, SEV_COLOUR, SEVERITIES, shortCommit, shortModel, TRUNC_LABEL } from "../api";
+import { cap, SEV_COLOUR, SEVERITIES, shortModel } from "../api";
 import { CertInventory } from "../components/CertInventory";
 import FreeOverview from "./FreeOverview";
-import { CardData, DownloadCardButton, VERDICT } from "../components/ReadinessCard";
+import { VERDICT } from "../components/ReadinessCard";
+import { importBasis, repoBadges } from "../components/scanId";
+import { PageHead } from "../components/Shell";
+import { Badge, Card, Fold, I, Note, SevBadge, Stat, Stats, sevSegs, Tabs } from "../components/kit";
 import { tone } from "../components/brand";
-import { heat, Sev } from "../components/ui";
 import { useJade } from "../store";
+import { DeriveWait } from "../components/DeriveWait";
+import { JadeFullCard } from "../components/Jade";
 
 function Skeleton() {
   return (
@@ -23,216 +27,202 @@ function Skeleton() {
 }
 
 export default function Overview() {
-  const { bundle, derived, rec, report, say } = useJade();
-  const [cf, setCf] = useState("all");
-  const [busy, setBusy] = useState(false);
+  const { bundle, derived, rec } = useJade();
+  const [openFix, setOpenFix] = useState<number | null>(0);
+  const [cf, setCf] = useState<"issues" | "pass" | "all">("issues");
+  const [openCheck, setOpenCheck] = useState<string | null>(null);
   if (!bundle) return rec ? <FreeOverview /> : null;
+  if (!derived) return <DeriveWait loading={<Skeleton />} />;
   const site = bundle.site;
-  const repo = bundle.repo;
-  const sc = bundle.scan;
-  const cardFor = (grade: string, score: number): CardData => site ? {
-    grade, score, kind: "Website", name: site.domain, date: new Date(site.scanned_at),
-    meta: [["Host", `https://${site.domain}`], ["Address", site.ip], ["Checks", `${site.checks.length} TLS and certificate checks`]],
-    basis: "Graded on TLS, key exchange and certificate checks.",
-  } : repo ? {
-    grade, score, kind: `${PROVIDER_LABEL[repo.provider] || repo.provider} repository`, name: repo.name, date: new Date(bundle.created_at * 1000),
-    meta: [["Ref", repo.ref || "default branch"], ["Commit", repo.commit ? shortCommit(repo.commit) : "Not reported"], ["Files read", String(repo.files ?? sc.files_scanned)]],
-    basis: "Weighted by the severity of open findings.", badges: repoBadges(repo),
-  } : bundle.import ? {
-    grade, score, kind: bundle.import.kind === "cbom" ? "CBOM import" : `SBOM import (${bundle.import.format})`, name: bundle.project.name.replace(/ \((SBOM|CBOM) import\)$/, ""), date: new Date(bundle.created_at * 1000),
-    meta: [["Components", String(bundle.import.components)], ["Crypto libraries", String(bundle.import.crypto_libraries)], ["Crypto assets", String(bundle.import.crypto_assets)]],
-    basis: importBasis(bundle),
-  } : {
-    grade, score, kind: /\(sample\)/i.test(bundle.project.name) || bundle.project.source_type === "sample" ? "Sample codebase" : "Uploaded archive", name: bundle.project.name.replace(" (sample)", ""), date: new Date(bundle.created_at * 1000),
-    meta: [["Files read", String(sc.files_scanned)], ["Review", sc.model_used ? `Rules and ${shortModel(sc.model_name)}` : "Rule engine"]],
-    basis: "Weighted by the severity of open findings.",
-  };
-  if (!derived) return <Skeleton />;
   const { risk, inventory } = derived;
   const r = site ? { ...risk.readiness, grade: site.grade, score: site.score } : risk.readiness;
-  const active = bundle.findings.filter((f) => ["open", "needs_review"].includes(f.status));
-  const hndlItems = active.filter((f) => f.data.quantum_vulnerable && ["key_exchange", "encryption"].includes(f.data.usage));
-  const hndlAvg = hndlItems.length ? Math.round(hndlItems.reduce((n, f) => n + f.data.hndl_risk, 0) / hndlItems.length) : 0;
-  const atRisk = risk.systems.filter((s) => s.mosca_at_risk);
-  const byModel = bundle.findings.filter((f) => f.source === "model").length;
-  const ruleReviewed = sc.model_used ? bundle.findings.filter((f) => f.status !== "rejected" && reviewOf(f) === "rules").length : 0;
-  const guarded = bundle.findings.filter((f) => f.source === "model" && f.model_note).length;
-  const needsReview = bundle.findings.filter((f) => f.status === "needs_review").length;
-  const modelRows = bundle.findings.filter((f) => f.source === "model");
-  const expRule = modelRows.filter((f) => (f.model_note || "").includes("rule explanation used")).length;
-  const fixRule = modelRows.filter((f) => (f.model_note || "").includes("rule fix used")).length;
-  const plan = bundle.plan;
-  const dur = sc.finished_at && sc.started_at ? Math.round(sc.finished_at - sc.started_at) : 0;
-
   const t = tone(r.grade);
-  const sevTotal = Math.max(1, SEVERITIES.reduce((n, s) => n + (r.by_severity[s] || 0), 0));
-  const card = cardFor(r.grade, r.score);
-  const fmtD = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-  const checkTabs: [string, string, number][] = [["all", "All", site?.checks.length ?? 0], ...(["pass", "warn", "fail", "info"] as const).map((s) => [s, CHECK_LABEL[s], site?.checks.filter((c) => c.status === s).length ?? 0] as [string, string, number])];
-  const props: [string, React.ReactNode][] = [
-    ["Source", card.kind],
-    ...card.meta.map(([k, v]) => [k, v] as [string, React.ReactNode]),
-    ["Scanned", `${fmtD(card.date)}${site ? "" : `, ${dur ? `${dur} s` : "under 1 s"}`}`],
-    ["Systems", `${risk.systems.length} · ${atRisk.length} at risk`],
-    ["HNDL exposure", `${hndlAvg} avg · ${hndlItems.length} findings`],
-  ];
+  const atRisk = risk.systems.filter((s) => s.mosca_at_risk);
+  const plan = bundle.plan;
+  const badges = bundle.repo ? repoBadges(bundle.repo) : [];
+  const segIdx = Math.max(0, GRADES.indexOf(r.grade));
+  const bySev = r.by_severity;
+  const fixChecks = site ? [...site.checks.filter((c) => c.status === "fail"), ...site.checks.filter((c) => c.status === "warn")] : [];
+  const sevMax = Math.max(1, ...SEVERITIES.map((s) => bySev[s] || 0));
+  const systems = [...risk.systems].sort((a, b) => Number(b.mosca_at_risk) - Number(a.mosca_at_risk) || b.overall - a.overall);
+  const count = (k: string) => site ? site.checks.filter((c) => c.status === k).length : 0;
+  const ct = site?.ct;
+  const assets = inventory.totals.assets ?? 0, qv = inventory.totals.quantum_vulnerable ?? 0;
+  const sevNote = [bySev.critical ? `${bySev.critical} critical` : "", bySev.high ? `${bySev.high} high` : ""].filter(Boolean).join(" · ") || (r.open ? `${r.open} open` : "Nothing open");
+  const checksShown = site ? site.checks.filter((c) => cf === "all" || (cf === "pass" ? c.status === "pass" : c.status === "fail" || c.status === "warn")) : [];
+  const checkSegs: [number, string][] = [[count("fail"), "#C8643B"], [count("warn"), "#C9A227"], [count("info"), "#A8A49B"], [count("pass"), "#2C6C44"]];
 
   return (
-    <div className="page">
-      <section className="ov-hero">
-        <span className="ov-seal" style={{ color: t.ink }} aria-label={`Grade ${r.grade}`}>{r.grade}</span>
-        <div className="ov-hero-body">
-          <span className="ov-eb">{card.name} · {card.kind} · {r.score} / 100 · {t.label}</span>
-          <h1>{VERDICT[r.grade] || VERDICT.F}</h1>
-          <div className="ov-stats">
-            {([["Open findings", r.open], ["Quantum-vulnerable", r.quantum_vulnerable], ["Post-quantum assets", r.post_quantum_assets], ["Systems", risk.systems.length]] as [string, number][]).map(([k, v]) => (
-              <div key={k}><b>{v}</b><span>{k}</span></div>
-            ))}
+    <div className="page dk">
+      <PageHead />
+      <Stats>
+        <Stat icon={<I.gauge />} label="Readiness score" value={r.score} of="/ 100" badge={<Badge tone={GRADE_BADGE[r.grade] || "fail"}>Grade {r.grade}</Badge>}>
+          <div className="dk-meter" role="img" aria-label={`Grade ${r.grade}, ${t.label}`}>
+            {GRADES.map((g, i) => <i key={g} style={i === segIdx ? { background: t.ink } : undefined} />)}
           </div>
-          {bundle.import && <p className="ov-note">{importBasis(bundle)} Code, configuration and live connections were not part of this import.</p>}
-        </div>
-      </section>
-      <div className="ov">
-        <div className="ov-main">
+          <div className="dk-meter-l" aria-hidden>{GRADES.map((g) => g === r.grade ? <b key={g}>{g}</b> : <span key={g}>{g}</span>)}</div>
+          <p>{VERDICT[r.grade] || VERDICT.F}</p>
+          {bundle.import && <p>{importBasis(bundle)} Code, configuration and live connections were not part of this import.</p>}
+          {badges.length > 0 && <div className="row" style={{ gap: 6, marginTop: 10 }}>{badges.map((b) => <span key={b.label} className={`chip ${b.tone || "amber"}`} title={b.title}>{b.label}</span>)}</div>}
+        </Stat>
+        <Stat icon={<I.list />} label="Open findings" value={r.open}
+          note={site ? `${fixChecks.length} ${fixChecks.length === 1 ? "check needs" : "checks need"} attention` : sevNote}
+          bar={{ segs: site ? checkSegs : sevSegs(bySev) }} />
+        <Stat icon={<I.lock />} label="Quantum-vulnerable" value={qv}
+          note={`of ${assets} cryptographic ${assets === 1 ? "asset" : "assets"}`} bar={{ pct: assets ? (qv / assets) * 100 : 0 }} />
+        {site ? (
+          <Stat icon={<I.shield />} label="Post-quantum key exchange" value={site.facts.hybrid_pq ? "Yes" : "No"} note={site.facts.negotiated_group || "Not negotiated"} mono>
+            <div style={{ marginTop: 12 }}>{site.facts.pq_negotiated
+              ? <Badge tone="ok" dot>Hybrid post-quantum in use</Badge>
+              : site.facts.hybrid_pq ? <Badge tone="warn" dot>Offered, not chosen</Badge> : <Badge tone="fail" dot>Classical key exchange only</Badge>}</div>
+          </Stat>
+        ) : (
+          <Stat icon={<I.target />} label="Systems at risk" value={atRisk.length} of={`of ${risk.systems.length}`}
+            note={atRisk.length ? "Data could outlive its protection" : "Every system migrates in time"}
+            bar={{ pct: risk.systems.length ? (atRisk.length / risk.systems.length) * 100 : 0, colour: "#C8643B" }} />
+        )}
+      </Stats>
 
-          {site && (
-            <section className="ov-card ov-checks">
-              <div className="ov-h">
-                <h3>Website checks</h3>
-                <div className="ov-seg" role="tablist" aria-label="Filter checks">
-                  {checkTabs.filter(([k, , n]) => k === "all" || n).map(([k, label, n]) => (
-                    <button key={k} role="tab" aria-selected={cf === k} className={cf === k ? "on" : ""} onClick={() => setCf(k)}>{label} {n}</button>
+      <div className="dk-grid">
+        <div className="dk-col">
+          <Card icon={<I.flag />} title="What to fix first"
+            sub={site ? "Failed and warning checks, most serious first" : "Highest risk findings, ranked by severity and exposure"}
+            right={site ? <Badge>{fixChecks.length} of {site.checks.length}</Badge> : <Link to="/risk" className="dk-link">Risk ranking <I.arrow /></Link>}>
+            {site ? (
+              fixChecks.length ? (
+                <ol className="dk-rows">
+                  {fixChecks.map((c, i) => (
+                    <li key={c.id} className={openFix === i ? "open" : ""}>
+                      <button type="button" className="rh" aria-expanded={openFix === i} onClick={() => setOpenFix(openFix === i ? null : i)}>
+                        <span className="n">{i + 1}</span>
+                        <span className="tx"><b>{c.title}</b><code>{c.value}</code></span>
+                        <Badge tone={c.status === "fail" ? "fail" : "warn"} dot>{c.status === "fail" ? "Fail" : "Warning"}</Badge>
+                        <span className="cv" aria-hidden><I.chev /></span>
+                      </button>
+                      {openFix === i && <div className="bd"><p>{c.explanation}</p></div>}
+                    </li>
                   ))}
-                </div>
-              </div>
-              <div className="ov-tblwrap">
-                <table className="ov-tbl">
-                  <thead><tr><th>Result</th><th>Check</th><th className="hide-sm">Value</th><th className="hide-sm">What it means</th></tr></thead>
-                  <tbody>
-                    {site.checks.filter((c) => cf === "all" || c.status === cf).map((c) => (
-                      <tr key={c.id}>
-                        <td><span className={`chip ${CHECK_CHIP[c.status] || "neutral"}`}>{CHECK_LABEL[c.status] || "Info"}</span></td>
-                        <td><b>{c.title}</b><code className="sm-only">{c.value}</code><p className="sm-only">{c.explanation}</p></td>
-                        <td className="hide-sm"><code>{c.value}</code></td>
-                        <td className="hide-sm"><p>{c.explanation}</p></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="ov-foot"><span className={`chip ${site.facts.hybrid_pq ? "ok" : "blush"}`}><span className="dot" />{site.facts.hybrid_pq ? "Hybrid ML-KEM offered" : "No post-quantum key exchange"}</span></div>
-            </section>
-          )}
-          {site && (
-            <section className="ov-card">
-              <div className="ov-h"><h3>In plain English</h3><span className="ov-k">{site.explained_by === "model" ? `Written by ${shortModel(site.model)}` : "Rule summary"}</span></div>
-              {site.explanation.split(/\n\n+/).map((para, i) => <p key={i} className="ov-prose">{para}</p>)}
-              <p className="ov-note">Group {site.facts.negotiated_group || "unknown"} · cipher {site.facts.negotiated_cipher || "unknown"} · certificate {site.facts.cert_key} · {(site.duration_ms / 1000).toFixed(1)} s</p>
-            </section>
-          )}
-          {site?.ct && <CertInventory ct={site.ct} />}
+                </ol>
+              ) : <p className="dk-empty">Nothing to fix. Every check passed or is information only.</p>
+            ) : risk.ranked.length ? (
+              <ol className="dk-rows">
+                {risk.ranked.slice(0, 4).map((x, i) => (
+                  <li key={x.id} className={openFix === i ? "open" : ""}>
+                    <button type="button" className="rh" aria-expanded={openFix === i} onClick={() => setOpenFix(openFix === i ? null : i)}>
+                      <span className="n">{i + 1}</span>
+                      <span className="tx"><b>{x.title}</b><code>{x.file}:{x.line}</code></span>
+                      <SevBadge s={x.severity} />
+                      <span className="cv" aria-hidden><I.chev /></span>
+                    </button>
+                    {openFix === i && (
+                      <div className="bd">
+                        <div className="meta"><span>Risk score <b>{x.score}</b> / 100</span><span>System <code>{x.system}</code></span></div>
+                        <Link to={`/findings/${x.id}`} className="dk-link">Open the finding <I.arrow /></Link>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="dk-empty">No open risks.</p>}
+          </Card>
 
-          <section className="ov-card">
-            <div className="ov-h"><h3>Top risks</h3><Link to="/risk">Risk map →</Link></div>
-            {risk.ranked.length ? (
-              <div className="ov-list">
-                {risk.ranked.slice(0, 5).map((x, i) => (
-                  <Link key={x.id} to={`/findings/${x.id}`} className="ov-risk">
-                    <span className="n">{i + 1}</span>
-                    <div><b>{x.title}</b><code>{x.file}:{x.line}</code></div>
-                    <span className="sc hide-sm" style={{ background: heat(x.score) }}>{x.score}</span>
-                    <Sev s={x.severity} />
+          {site ? (
+            <>
+              <Card flush icon={<I.checks />} title="All checks"
+                sub={(["pass", "warn", "fail", "info"] as const).filter((k) => count(k)).map((k) => `${count(k)} ${CHECK_WORD[k](count(k))}`).join(" · ")}
+                right={<Tabs label="Filter checks" value={cf} onChange={setCf} items={[["issues", "Issues", fixChecks.length], ["pass", "Passed", count("pass")], ["all", "All", site.checks.length]]} />}>
+                <ul className="dk-checks">
+                  {checksShown.map((c) => (
+                    <li key={c.id} className={openCheck === c.id ? "open" : ""}>
+                      <button type="button" aria-expanded={openCheck === c.id} onClick={() => setOpenCheck(openCheck === c.id ? null : c.id)}>
+                        <Badge tone={CHECK_TONE[c.status] || "neutral"} dot>{CHECK_LABEL[c.status] || "Info"}</Badge>
+                        <b>{c.title}</b>
+                        <code>{c.value}</code>
+                        <span className="cv" aria-hidden><I.chev /></span>
+                      </button>
+                      {openCheck === c.id && <p>{c.explanation}</p>}
+                    </li>
+                  ))}
+                  {!checksShown.length && <li className="dk-empty">{cf === "issues" ? "No failed or warning checks." : "No checks here."}</li>}
+                </ul>
+              </Card>
+              {ct && (
+                <Fold icon={<I.cert />} title="Certificate inventory" className="dk-ct"
+                  sub={ct.status === "ok" ? `${ct.partial ? "At least " : ""}${ct.total ?? 0} certificates in public logs · ${ct.expiring_30d ?? 0} expire in 30 days` : "Not included in this scan"}>
+                  <CertInventory ct={ct} />
+                </Fold>
+              )}
+            </>
+          ) : (
+            <Card icon={<I.bars />} title="Findings by severity" sub={`${r.open} open across ${bundle.scan.files_scanned} ${bundle.scan.files_scanned === 1 ? "file" : "files"}`}
+              right={<Link to="/findings" className="dk-link">All findings <I.arrow /></Link>}>
+              <div className="dk-sev">
+                {SEVERITIES.map((s) => (
+                  <Link key={s} to={`/findings?sev=${s}`}>
+                    <span className="k">{cap(s)}</span>
+                    <span className="bar"><i style={{ width: `${((bySev[s] || 0) / sevMax) * 100}%`, background: SEV_COLOUR[s] }} /></span>
+                    <b className="num">{bySev[s] || 0}</b>
                   </Link>
                 ))}
               </div>
-            ) : <p className="ov-note">No open risks.</p>}
-            {risk.ranked.length > 5 && <Link to="/findings" className="ov-more">View all {r.open} findings →</Link>}
-          </section>
+            </Card>
+          )}
 
-          <section className="ov-card">
-            <div className="ov-h"><h3>Migration plan</h3><Link to="/plan">Full plan →</Link></div>
-            {plan ? (
-              <div className="ov-list">
-                {plan.phases.map((p, i) => {
-                  const n = p.steps.reduce((a, s) => a + s.finding_count, 0);
-                  return (
-                    <Link key={p.key} to="/plan" className={`ov-phase ${n ? "" : "quiet"}`}>
-                      <span className="n">{i + 1}</span>
-                      <div><b>{p.name}</b><small>{p.window}</small></div>
-                      <span className="c">{n} {n === 1 ? "finding" : "findings"} · {p.steps.length} {p.steps.length === 1 ? "step" : "steps"}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : <p className="ov-note">No plan yet.</p>}
-          </section>
+          {bundle.jade?.online && <JadeFullCard j={bundle.jade} />}
         </div>
 
-        <aside className="ov-side">
-          <section className="ov-card sm">
-            <h4 className="ov-sh">Open findings by severity</h4>
-          <div className="ov-bar" role="img" aria-label={SEVERITIES.map((s) => `${cap(s)} ${r.by_severity[s] || 0}`).join(", ")}>
-            {SEVERITIES.map((s) => (r.by_severity[s] ? <i key={s} style={{ flex: r.by_severity[s], background: SEV_COLOUR[s] }} /> : null))}
-            {sevTotal === 1 && !r.open ? <i style={{ flex: 1, background: "var(--line-2)" }} /> : null}
-          </div>
-          <div className="ov-legend">
-            {SEVERITIES.map((s) => (
-              <Link key={s} to={`/findings?sev=${s}`}><i style={{ background: SEV_COLOUR[s] }} />{cap(s)} <b>{r.by_severity[s] || 0}</b></Link>
-            ))}
-          </div>
-            <dl className="ov-props ov-props-sep">
-              {props.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-            </dl>
-            {card.badges?.length ? <div className="row" style={{ gap: 6, marginTop: 10 }}>{card.badges.map((b) => <span key={b.label} className={`chip ${b.tone || "amber"}`} title={b.title}>{b.label}</span>)}</div> : null}
-            <div className="ov-dls">
-              <button className="btn sm primary pri" disabled={busy} onClick={async () => { setBusy(true); try { say(`Saved ${await report("board")}`); } catch (e: any) { say(e.message); } finally { setBusy(false); } }}>{busy ? "Preparing" : "Download report"}</button>
-              <DownloadCardButton data={card} className="btn sm" label="Grade card" />
+        <aside className="dk-col">
+          {site ? (
+            <Card icon={<I.plug />} title="Connection" sub={`Negotiated with ${site.domain}`}>
+              <dl className="dk-kv">
+                {([["Key exchange", site.facts.negotiated_group || "Unknown"], ["Cipher", site.facts.negotiated_cipher || "Unknown"], ["Certificate", site.facts.cert_key], ["Address", site.ip]] as [string, string][]).map(([k, v]) => (
+                  <div key={k}><dt>{k}</dt><dd><code>{v}</code></dd></div>
+                ))}
+                <div><dt>Scan took</dt><dd>{(site.duration_ms / 1000).toFixed(1)} s</dd></div>
+              </dl>
+            </Card>
+          ) : (
+            <Card icon={<I.target />} title="Systems at risk" sub="Sorted by exposure, then risk score"
+              right={<Badge tone={atRisk.length ? "fail" : "ok"}>{atRisk.length} of {risk.systems.length}</Badge>}>
+              <ul className="dk-sys">
+                {systems.slice(0, 5).map((x) => (
+                  <li key={x.name}>
+                    <i className={x.mosca_at_risk ? "risk" : ""} aria-hidden />
+                    <span className="tx"><code>{x.name}</code><small>{x.mosca_at_risk ? "At risk before migration completes" : "Within its migration window"}</small></span>
+                    <b className="num">{x.overall}</b>
+                  </li>
+                ))}
+              </ul>
+              <Link to="/risk" className="dk-link">All {risk.systems.length} {risk.systems.length === 1 ? "system" : "systems"} <I.arrow /></Link>
+            </Card>
+          )}
+
+          <Card as="nav" icon={<I.layers />} title="Go deeper">
+            <div className="dk-go">
+              <Link to="/inventory"><span className="tile"><I.box /></span><span><b>Inventory</b><small>{assets} assets · {qv} vulnerable</small></span><I.right /></Link>
+              <Link to="/plan"><span className="tile"><I.plan /></span><span><b>Migration plan</b><small>{plan ? `${plan.phases.length} phases` : "Not written yet"}</small></span><I.right /></Link>
+              <Link to="/findings"><span className="tile"><I.list /></span><span><b>Findings</b><small>{r.open} open</small></span><I.right /></Link>
+              <Link to="/reports"><span className="tile"><I.file /></span><span><b>Reports</b><small>PDF, CBOM and scan data</small></span><I.right /></Link>
             </div>
-          </section>
+          </Card>
 
-          <section className="ov-card sm">
-            <div className="ov-h"><h4 className="ov-sh">Inventory</h4><Link to="/inventory">Open →</Link></div>
-            <dl className="ov-nums">
-              {([["Assets", inventory.totals.assets], ["Occurrences", inventory.totals.occurrences], ["Quantum-vulnerable", inventory.totals.quantum_vulnerable], ["Certificates", inventory.totals.certificates], ["Libraries", inventory.totals.libraries]] as [string, number][]).map(([k, v]) => (
-                <div key={k}><dt>{k}</dt><dd>{v ?? 0}</dd></div>
-              ))}
-            </dl>
-          </section>
-
-          <section className="ov-card sm">
-            <div className="ov-h"><h4 className="ov-sh">Model review</h4><span className={`chip ${sc.model_used ? "ok" : "amber"}`}>{sc.model_used ? "On" : "Off"}</span></div>
-            {sc.model_used ? (
-              <>
-                <p className="ov-note mono" style={{ marginTop: 0, wordBreak: "break-all" }}>{shortModel(sc.model_name)}</p>
-                <dl className="ov-nums">
-                  {([["Reviewed by the model", byModel], ["Guard-rail edits", guarded], ["Need your review", needsReview], ["Own explanations", Math.max(0, byModel - expRule)], ["Own fixes", Math.max(0, byModel - fixRule)]] as [string, number][]).map(([k, v]) => (
-                    <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-                  ))}
-                </dl>
-                {ruleReviewed > 0 && <p className="ov-note">{ruleReviewed} more findings are rule-reviewed; the model takes the most severe and distinct first.</p>}
-              </>
-            ) : (
-              <p className="ov-note" style={{ marginTop: 0 }}>Rule engine only. Set a model key on the server and scan again with model review on to review findings in context.</p>
-            )}
-          </section>
+          {site && (
+            <Fold icon={<I.file />} title="Summary" sub="What this scan means, in plain words">
+              {site.explanation.split(/\n\n+/).map((para, i) => <p key={i} className="dk-prose">{para}</p>)}
+              <p className="dk-prose muted">{site.explained_by === "model" ? `Written by ${shortModel(site.model)}` : "Rule summary"}</p>
+            </Fold>
+          )}
+          <Note>{bundle.jade?.online ? "Rule checks and Jade v1 model review." : "Rule checks only. The model is offline."} Jade gives readiness assessment and guidance only.</Note>
         </aside>
       </div>
     </div>
   );
 }
 
-const CHECK_CHIP: Record<string, string> = { pass: "ok", fail: "blush", warn: "amber", info: "neutral" };
-const CHECK_LABEL: Record<string, string> = { pass: "Pass", fail: "Fail", warn: "Warn", info: "Info" };
+const GRADES = ["A", "B", "C", "D", "E", "F"];
+const CHECK_WORD: Record<string, (n: number) => string> = { pass: () => "passed", warn: (n) => (n === 1 ? "warning" : "warnings"), fail: () => "failed", info: () => "info" };
+const CHECK_TONE: Record<string, string> = { pass: "ok", fail: "fail", warn: "warn", info: "neutral" };
+const CHECK_LABEL: Record<string, string> = { pass: "Pass", fail: "Fail", warn: "Warning", info: "Info" };
+const GRADE_BADGE: Record<string, string> = { A: "ok", B: "ok", C: "warn", D: "warn", E: "sev-high", F: "fail" };
 
-export function repoBadges(repo: { truncated?: string | null | false; private?: boolean }) {
-  const b: { label: string; title?: string; tone?: "amber" | "neutral" | "blue" }[] = [];
-  if (repo.truncated) b.push({ label: "Partial scan", title: `Jade scanned the files it kept because ${TRUNC_LABEL[repo.truncated] || "a scan limit was reached"}.` });
-  if (repo.private) b.push({ label: "Private", tone: "neutral", title: "Read with a one-time access token that was not stored." });
-  return b;
-}
-
-export function importBasis(b: Pick<Bundle, "import">) {
-  const i = b.import;
-  if (!i) return "";
-  return i.crypto_assets ? "This grade covers the libraries and cryptographic assets declared in the file." : "This grade covers libraries only.";
-}
+export { repoBadges, importBasis } from "../components/scanId";

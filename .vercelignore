@@ -8,3 +8,10 @@ backend/data
 sample-repo/.git
 scan
 *.log
+deploy_vercel.py
+NOTES.md
+security
+backend/requirements.txt
+backups
+screens
+backend/tests
