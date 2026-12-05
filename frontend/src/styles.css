@@ -2304,3 +2304,27 @@ body { font-size: 16px; color: var(--body); }
 }
 .search input, .recent-col .search input, .inv-search input { font-size: 14px; }
 .fx-sel, .findings .fx-sel { height: 40px; padding: 0 34px 0 16px; border-radius: 999px; font-size: 14px; }
+
+/* ================================================================ FR button hover: pointer-following glow, press-in (console only) */
+.console .btn {
+  position: relative; overflow: hidden; isolation: isolate; --gx: 50%; --gy: 50%;
+  transition: background-color .35s cubic-bezier(.2, 0, 0, 1), box-shadow .35s cubic-bezier(.2, 0, 0, 1), transform .35s cubic-bezier(.2, 0, 0, 1), border-color .35s, color .35s;
+  -webkit-tap-highlight-color: transparent;
+}
+.console .btn::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle 80px at var(--gx) var(--gy), rgba(42, 44, 51, .07), transparent);
+  opacity: 0; transition: opacity .3s cubic-bezier(.2, 0, 0, 1);
+}
+.console .btn.primary::before, .console .btn.jade::before, .console .btn.dark::before {
+  background: radial-gradient(circle 80px at var(--gx) var(--gy), rgba(255, 255, 255, .16), transparent);
+}
+.console .btn:hover:not(:disabled):not([aria-disabled=true])::before { opacity: 1; }
+.console .btn:active:not(:disabled):not([aria-disabled=true]) { transform: scale(.96); transition-duration: .15s; }
+/* FR keeps the fill on hover and lets the glow do the work */
+.console .btn.primary:hover:not(:disabled):not([aria-disabled="true"]),
+.console .btn.jade:hover:not(:disabled), .console .btn.dark:hover:not(:disabled),
+.console .start .omni .btn.primary:hover { background: #2A2C33; border-color: #2A2C33; }
+.console .btn:hover svg:last-child:not(:first-child) { transform: translateX(3px); }
+.console .btn svg { transition: transform .35s cubic-bezier(.2, 0, 0, 1); }
+.console .btn:focus-visible { outline: 2px solid #2457E6; outline-offset: 3px; }
