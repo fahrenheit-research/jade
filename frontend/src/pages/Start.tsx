@@ -98,6 +98,24 @@ export default function Start() {
   const [rp, setRp] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLInputElement>(null);
+  /** After a scan returns, how many steps the card shows as done while it plays out before opening the results. */
+  const [hold, setHold] = useState<number | null>(null);
+  const stepCount = useRef(0);
+
+  /** Keep the scan card on screen long enough to read: a fast scan ticks through its steps, then opens the results. */
+  async function finish(ok: boolean, t0: number) {
+    if (!ok) return;
+    const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+    if (Date.now() - t0 < 3000) {
+      setHold(0);
+      for (let i = 1; i <= stepCount.current; i++) { await sleep(320); setHold(i); }
+      await sleep(500);
+    } else {
+      setHold(stepCount.current);
+      await sleep(400);
+    }
+    nav("/overview");
+  }
   const samples = (info?.samples || [{ id: "northwind", name: "Northwind Ledger (sample)", blurb: "", download: null, available: true }]).filter((x) => x.available);
   const model = keyOk && useModel;
   const cap = (info?.limits.upload_mb ?? 20) * 1024 * 1024;
@@ -132,6 +150,7 @@ export default function Start() {
 
   async function go() {
     if (!ready) { field.current?.focus(); return; }
+    const t0 = Date.now();
     let ok = false;
     if (kind === "site") {
       ok = await startScan({ source: "site", target: text.trim().replace(/^https?:\/\//i, "").split(/[/?#]/)[0], useModel: model });
@@ -154,19 +173,22 @@ export default function Start() {
       setPrep("");
       ok = await startScan({ source: "upload", file: blob, fileName: file.name, useModel: model });
     }
-    if (ok) nav("/overview");
+    await finish(ok, t0);
   }
 
   async function goSample(id: string, name: string) {
+    const t0 = Date.now();
     const ok = await startScan({ source: "sample", sample: id, sampleName: name, useModel: model });
-    if (ok) nav("/overview");
+    await finish(ok, t0);
   }
 
   const stages = scan.kind === "git" ? [["Fetch the archive", ["fetching"]] as [string, string[]], ...STAGES] : scan.kind === "site" ? SITE_STAGES
     : scan.kind === "bom" ? [["Read the bill of materials", ["prepass"]], ["Grade and plan", ["done"]]] as [string, string[]][] : STAGES;
   const stageIdx = stages.findIndex(([, ks]) => ks.includes(scan.phase));
   const pct = overall(scan.phase, scan, !!scan.model);
-  const showProgress = scan.running || !!scan.error;
+  stepCount.current = stages.length;
+  const holding = hold !== null && !scan.running && !scan.error;
+  const showProgress = scan.running || !!scan.error || holding;
   const icon = kind === "git" ? <Icon.branch /> : kind === "zip" ? <Icon.zip /> : kind === "sbom" || kind === "cbom" ? <Icon.cube /> : kind === "site" ? <Icon.globe /> : <Icon.search />;
 
   return (
@@ -239,17 +261,17 @@ export default function Start() {
           <div className="sc-head">
             <span className="av" aria-hidden>{initials(scanType(scan.name || "").name)}</span>
             <div className="sc-name">
-              <span className={`sc-state ${scan.error ? "err" : ""}`}>{scan.running ? "Scanning" : scan.error ? "Scan stopped" : "Finishing"}{scan.running && <i aria-hidden />}</span>
+              <span className={`sc-state ${scan.error ? "err" : ""}`}>{scan.running ? "Scanning" : scan.error ? "Scan stopped" : holding && hold! >= stages.length ? "Done" : "Finishing"}{(scan.running || (holding && hold! < stages.length)) && <i aria-hidden />}</span>
               <h3 title={scan.name}>{scanType(scan.name || "").name || "Your scan"}</h3>
             </div>
             <div className="sc-time"><span>Elapsed</span><b className="num">{fmt(scan.elapsed)}</b></div>
           </div>
-          <InkProgress value={scan.running ? pct : scan.error ? pct : 100} busy={scan.running} />
+          <InkProgress value={scan.running ? pct : scan.error ? pct : holding ? Math.max(pct, Math.round((hold! / Math.max(1, stages.length)) * 100)) : 100} busy={scan.running || (holding && hold! < stages.length)} />
           <ol className="sc-steps">
             {stages.map(([label, ks], i) => {
               const skipped = ks.includes("model") && !scan.model;
-              const done = !skipped && (i < stageIdx || scan.phase === "done");
-              const on = !skipped && !done && i === stageIdx;
+              const done = !skipped && (holding ? i < hold! : i < stageIdx || scan.phase === "done");
+              const on = !skipped && !done && (holding ? i === hold : i === stageIdx);
               const state = skipped ? "skip" : done ? "done" : on ? (scan.error ? "stop" : "on") : "wait";
               const note = { skip: "Skipped, model offline", done: "Done", on: "In progress", stop: "Stopped here", wait: "Waiting" }[state];
               return (
@@ -262,7 +284,7 @@ export default function Start() {
           </ol>
           {scan.error && <div className="notice err">{scan.error}</div>}
           <div className="sc-foot">
-            {scan.running ? <p>{scan.kind === "site" ? "A website takes ten to thirty seconds." : scan.kind === "git" ? "A small repository takes about half a minute; a very large one can take several minutes." : scan.kind === "bom" ? "A bill of materials takes a few seconds." : "A sample takes one to three minutes with the model review."} Keep this tab open.</p>
+            {holding ? <p>Scan complete. Opening the results.</p> : scan.running ? <p>{scan.kind === "site" ? "A website takes ten to thirty seconds." : scan.kind === "git" ? "A small repository takes about half a minute; a very large one can take several minutes." : scan.kind === "bom" ? "A bill of materials takes a few seconds." : "A sample takes one to three minutes with the model review."} Keep this tab open.</p>
               : <div><button className="btn" onClick={() => window.location.reload()}>Start again</button></div>}
             {scan.kind !== "site" && scan.kind !== "bom" && <span className="num sc-count">{scan.files_found} files · {scan.candidates} candidates · {scan.reviewed} reviewed</span>}
           </div>
